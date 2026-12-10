@@ -118,10 +118,13 @@ function openCrate(s: GameState, a: Extract<Action, { type: 'crate' }>, ctx: Tur
   checkExposed(s)
   requireRule(s.room === 'B1_仓库' && isCrate(id), '只有在仓库才能翻查这只箱子。')
   const crate = s.crates[id]
-  if (!crate.opened) noise(s, s.room)
+  const liftedLid = !crate.opened
+  if (liftedLid) noise(s, s.room)
   crate.opened = true
   if (ctx.preview) return
-  emit(s, 'crate.opened', `翻查${CRATES[id].name}。`, { crate_id: id, hunter_id: CRATES[id].owner })
+  emit(s, 'crate.opened', `翻查${CRATES[id].name}。`, {
+    crate_id: id, hunter_id: CRATES[id].owner, lid_opened: liftedLid, searched: !leaveContents,
+  })
   const first = !crate.first
   crate.first = true
   if (crate.consumed) return
@@ -259,8 +262,9 @@ export function act(s: GameState, a: Action, ctx: TurnContext) {
       checkExposed(s)
       requireRule(s.room === '1F_门厅' && a.confirmed, '先到门厅并确认跨过正门。')
       if (ctx.preview) return
+      const opened = !s.doors[FRONT].open
       s.doors[FRONT].open = true
-      emit(s, 'villa.departure_alarm', '越过正门，离屋动静已传开。')
+      emit(s, 'villa.departure_alarm', '越过正门，离屋动静已传开。', { opened })
       finish(s, s.mode === 'dawn' && collected(s).length === 6 ? 'early_escape' : 'exposed', 'front', true)
       return
     }
@@ -272,6 +276,7 @@ export function act(s: GameState, a: Action, ctx: TurnContext) {
         const crate = s.crates[spot.id]
         requireRule(crate.opened, '先掀开箱盖，再躲进去。')
         crate.opened = false
+        emit(s, 'sound.crate_lid', '', { open: false })
       }
       s.hide = spot.id
       emit(s, 'player.hid', `躲进${spot.name}。`, { spot_id: spot.id, closed: spot.closed })
@@ -280,7 +285,10 @@ export function act(s: GameState, a: Action, ctx: TurnContext) {
     case 'leave': {
       const spot = spotsAt(s.room).find(value => value.id === s.hide)
       requireRule(spot, '目前没有躲藏。')
-      if (isCrate(spot.id)) s.crates[spot.id].opened = true
+      if (isCrate(spot.id) && !s.crates[spot.id].opened) {
+        s.crates[spot.id].opened = true
+        emit(s, 'sound.crate_lid', '', { open: true })
+      }
       s.hide = null
       noise(s, s.room)
       emit(s, 'player.left_hide', `离开${spot.name}。`, { spot_id: spot.id })

@@ -92,6 +92,9 @@ svg { flex-shrink: 0; }
 .home-actions .button { min-height: 50px; justify-content: space-between; padding-inline: 17px; font-size: 15px; background-color: #2c172bcc; }
 .home-actions .button.primary { background-color: #ff9cbe; }
 .home-actions .quiet { background-color: transparent; padding-inline: 1px; width: fit-content; }
+.home-utilities { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.home-utilities .quiet { min-height: 36px; font-size: 12px; }
+.sound-switch svg { color: var(--petal); }
 .lobby-status { color: var(--petal); font-size: 12px; margin-top: 16px; max-width: 420px; line-height: 1.6; overflow-wrap: anywhere; }
 .lobby-content > .story-cards { margin: 1.15rem 0; }
 .setup-page .lobby-content { max-width: 694px; }

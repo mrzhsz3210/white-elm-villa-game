@@ -118,8 +118,12 @@ function search(s: GameState, id: HunterId, h: Hunter, from: RoomId, spot: strin
     })
     return
   }
-  if (isCrate(spot) && !(current && hasShadow(s))) s.crates[spot].opened = true
-  if (canHear(s, s.room, from)) makeSignal(s, from, 'sound', '有东西轻响了一声。')
+  const openedCrate = isCrate(spot) && !s.crates[spot].opened && !(current && hasShadow(s))
+  if (openedCrate) s.crates[spot].opened = true
+  if (canHear(s, s.room, from)) {
+    makeSignal(s, from, 'sound', '有东西轻响了一声。')
+    if (openedCrate) emit(s, 'sound.crate_lid', '', { open: true })
+  }
   if (current && !hasShadow(s)) ctx.searchedBy ??= id
   noticeTheft(s, id, h, from, spot)
   if (forced && !current) emit(s, 'myrrh.watch.empty_spot_discovered', '没药打开了已经空下来的藏身处。', {
@@ -156,7 +160,10 @@ function enterRoom(s: GameState, id: HunterId, h: Hunter, next: RoomId, ctx: Tur
   const traversedSecret = from !== OUTSIDE && edgeTo(from, next)?.id === SECRET
   if (traversedSecret && !s.hide && (s.room === from || s.room === next)) discoverSecret(s, 'witness')
   if (id === 'tonka') pickUpTrail(s, h, next)
-  else if (canHear(s, s.room, next)) makeSignal(s, next, 'sound', '有脚步声贴近。')
+  else if (canHear(s, s.room, next)) {
+    makeSignal(s, next, 'sound', '有脚步声贴近。')
+    emit(s, 'sound.heel_heard', '', { muffled: !reaches(s, s.room, next) })
+  }
   if (wineStop(s, id, next)) return false
   const slip = s.traps.find(trap => trap.kind === 'slip' && trap.room === next)
   if (slip) {
@@ -185,7 +192,10 @@ function openDoor(s: GameState, h: Hunter, from: RoomId, to: RoomId) {
     door.broken = true
     h.agitatedUntil = turn + 2
     if (canHear(s, s.room, from)) emit(s, 'villa.lock_broken', '门锁在推撞声中裂开。')
-  } else if ((link.id !== SECRET || s.secret) && canHear(s, s.room, from)) makeSignal(s, from, 'sound', '听见门轴轻响。')
+  } else if ((link.id !== SECRET || s.secret) && canHear(s, s.room, from)) {
+    makeSignal(s, from, 'sound', '听见门轴轻响。')
+    emit(s, 'sound.door_heard', '', { muffled: !reaches(s, s.room, from) })
+  }
   return true
 }
 

@@ -20,6 +20,8 @@ import { Blueprint } from './ui/Blueprint.tsx'
 import { Brand, EndingScreen, LobbyArt, openingMatches, SceneFeed, StoryCards, TitleLogo } from './ui/StoryPane.tsx'
 import { Inventory, Queue } from './ui/Hud.tsx'
 import { Snapshots } from './ui/Snapshots.tsx'
+import { GameAudio, readSoundSetting, saveSoundSetting } from './audio.ts'
+import { effectsFor, heartbeatFor } from './audio-cues.ts'
 
 type Screen = 'home' | 'select' | 'opening' | 'play'
 type Dialog = { kind: 'map' | 'room' | 'save' | 'pause' | 'review' }
@@ -51,6 +53,8 @@ export default function App() {
   const [screen, setScreen] = useState<Screen>('home')
   const [mode, setMode] = useState<Mode>('dawn')
   const [reading, setReading] = useState<Reading>(restoreReading)
+  const [soundOn, setSoundOn] = useState(readSoundSetting)
+  const [audio] = useState(() => new GameAudio(soundOn))
   const [direct, setDirect] = useState(false)
   const [story, setStory] = useState<Story>()
   const [storyFault, setStoryFault] = useState('')
@@ -65,6 +69,40 @@ export default function App() {
   const [endingTab, setEndingTab] = useState<'result' | 'truth' | 'photo'>('result')
   const [crate, setCrate] = useState<CrateId>('没1')
   const index = useMemo(() => indexStory(story), [story])
+
+  useEffect(() => {
+    const interactive = (target: EventTarget | null) => target instanceof Element
+      ? target.closest('button:not(:disabled), [role="button"], summary')
+      : null
+    const click = (event: MouseEvent) => {
+      if (!event.isTrusted) return
+      const control = interactive(event.target)
+      if (control && !control.hasAttribute('data-sound-switch')) audio.click()
+      else audio.unlock()
+    }
+    const keydown = (event: KeyboardEvent) => {
+      if (!event.isTrusted || event.repeat) return
+      const control = interactive(event.target)
+      if (control?.matches('[role="button"]:not(button)') && (event.key === 'Enter' || event.key === ' ')) audio.click()
+      else audio.unlock()
+    }
+    const visibility = () => audio.visibilityChanged()
+    document.addEventListener('click', click, true)
+    document.addEventListener('keydown', keydown, true)
+    document.addEventListener('visibilitychange', visibility)
+    return () => {
+      document.removeEventListener('click', click, true)
+      document.removeEventListener('keydown', keydown, true)
+      document.removeEventListener('visibilitychange', visibility)
+      audio.dispose()
+    }
+  }, [audio])
+
+  const frozen = dialog?.kind === 'pause' || dialog?.kind === 'save'
+  useEffect(() => {
+    audio.setPulse(state && screen === 'play' && !state.ending && !frozen ? heartbeatFor(state) : null)
+    if (frozen || screen === 'home') audio.stopTurn()
+  }, [audio, state, screen, frozen])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -114,6 +152,7 @@ export default function App() {
     if (!state) return
     const result = runTurn(state, plan)
     if (!result.ok) { setToast(result.message); return }
+    audio.playTurn(effectsFor(result.state.events.slice(state.events.length)))
     save(result.state)
     setPreferredEntry(next)
     setNextEntry(undefined)
@@ -164,6 +203,14 @@ export default function App() {
     setReading(next)
     try { localStorage.setItem('white-elm.reading', next) }
     catch { /* The preference still applies to this window. */ }
+  }
+
+  function toggleSound() {
+    const next = !soundOn
+    audio.setEnabled(next)
+    if (next) audio.click()
+    setSoundOn(next)
+    saveSoundSetting(next)
   }
 
   function toggleDirect() {
@@ -247,6 +294,9 @@ export default function App() {
     if (dialog.kind === 'pause') return <Modal title="对局暂停" onClose={close}>
       <div className="choice-list pause-list">
         <button className="choice-row" onClick={close}>继续行动<Icon name="arrow"/></button>
+        <button className="choice-row" data-sound-switch onClick={toggleSound} aria-label="音效" aria-pressed={soundOn}>
+          <span>音效<small>{soundOn ? '已开启' : '已关闭'}</small></span><Icon name={soundOn ? 'volume' : 'mute'}/>
+        </button>
         <button className="choice-row" onClick={() => setDialog({ kind: 'save' })}>导入或导出存档<Icon name="archive"/></button>
         <button className="choice-row" onClick={toMenu}>返回开局<Icon name="arrow"/></button>
         <button className="choice-row danger" onClick={openSurrender}>主动投降<Icon name="door"/></button>
@@ -343,7 +393,12 @@ export default function App() {
       <div className="home-actions">
         <button className="button primary" onClick={() => setScreen('select')}>开始追逐<Icon name="arrow"/></button>
         {state && <button className="button" onClick={resume}>{state.ending ? '查看上局结算' : '继续上局'}<small>{state.completed} 轮</small></button>}
-        <button className="button quiet" onClick={() => setDialog({ kind: 'save' })}>导入存档</button>
+        <div className="home-utilities">
+          <button className="button quiet" onClick={() => setDialog({ kind: 'save' })}>导入存档</button>
+          <button className="button quiet sound-switch" data-sound-switch onClick={toggleSound} aria-label="音效" aria-pressed={soundOn}>
+            <Icon name={soundOn ? 'volume' : 'mute'} size={16}/><span>{soundOn ? '音效开启' : '音效关闭'}</span>
+          </button>
+        </div>
       </div>
       {storyFault && <p className="lobby-status" role="status">剧情文件未能加载。{storyFault}</p>}
       {storageFault && <p className="lobby-status" role="status">{storageFault}</p>}

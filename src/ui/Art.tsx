@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { ART_ROOT } from '../presentation_map.ts'
 import type { HunterId } from '../game/world.ts'
 
-export type Glyph = 'map' | 'door' | 'window' | 'lock' | 'eye' | 'spark' | 'bag' | 'shoe' | 'sock' | 'person' | 'x' | 'arrow' | 'archive' | 'more' | 'moon' | 'sun'
+export type Glyph = 'map' | 'door' | 'window' | 'lock' | 'eye' | 'spark' | 'bag' | 'shoe' | 'sock' | 'person' | 'x' | 'arrow' | 'archive' | 'more' | 'moon' | 'sun' | 'volume' | 'mute'
 const STROKES: Record<Glyph, ReactNode> = {
   map: <><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15m6-12v15"/></>,
   door: <><path d="M4 21h16M7 20V3h10v17"/><path d="M14 12h.1"/></>,
@@ -20,6 +20,8 @@ const STROKES: Record<Glyph, ReactNode> = {
   more: <><path d="M4 12h.1m7.9 0h.1m7.9 0h.1" strokeWidth="3"/></>,
   moon: <path d="M21 13a9 9 0 0 1-10-10 9 9 0 1 0 10 10z"/>,
   sun: <><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></>,
+  volume: <><path d="M3 9v6h4l5 4V5L7 9H3z"/><path d="M16 9a4 4 0 0 1 0 6m2.5-8a7 7 0 0 1 0 10"/></>,
+  mute: <><path d="M3 9v6h4l5 4V5L7 9H3z"/><path d="m16 10 5 4m0-4-5 4"/></>,
 }
 
 export function Icon({ name, size = 18 }: { name: Glyph; size?: number }) {

@@ -16,6 +16,12 @@ Windows 和 Android 共用 React、TypeScript 与 Vite 界面及同一套回合�
 - 暂停菜单可以导入、导出或复制 `【白榆存档快照】`。快照的后台数据含剧透。应用接受本客户端结构的完整纯文本或 JSON 快照。缺少必填状态的旧对话快照会显示校验结果。
 - 终局的「真相复盘时间轴」显示本局实际触发的隐藏事件。
 
+## 音效
+
+主菜单和暂停菜单都可以开关音效，设置保存在本机。理智降低、炽热锁定或「明知故纵」会逐步加快心跳。门闩、木箱、翻窗和高跟鞋声随实际结算播放。高跟鞋声沿用听觉判定，隔着门墙时更闷。护足霜导致的静音翻窗保持安静。
+
+11 个 WAV 音效随包离线加载。使用 Python 3.10 以上版本和 NumPy，可运行 `python scripts/make-sfx.py` 重新生成原始音效。
+
 ## 构建
 
 开发依赖使用 Node.js 24 与 npm。Android 构建使用 JDK 21、Android SDK 35 与仓库内 Gradle Wrapper。
@@ -52,6 +58,7 @@ Set-Location android
 | `src/game/saves.ts` | 快照校验、纯文本导入导出、本机进度 |
 | `src/story.ts`、`public/story/` | 仓库 v1 Schema、默认空模板、匹配、分支及可见性 |
 | `src/presentation_map.ts`、`public/assets/art/` | 事件及结局的美术映射和 18 张本地图片 |
+| `src/audio.ts`、`src/audio-cues.ts`、`public/assets/audio/` | 离线音效、心跳与按回合播放 |
 | `desktop/`、`android/` | Windows 便携壳、Android 原生壳和 Android 文件选择器 |
 
 剧情交接见 [STORY.md](STORY.md)。原始出图提示词见 [ART.md](ART.md)。
