@@ -56,7 +56,7 @@ Set-Location android
 | `src/game/world.ts` | 19 个室内节点、事件门边、11 对精确窗格、九箱、固定道具与界面名称 |
 | `src/game/player.ts`、`turn.ts`、`hunters.ts` | 顺序预演、五阶段结算、猎手情报、确定性随机数和终局 |
 | `src/game/saves.ts` | 快照校验、纯文本导入导出、本机进度 |
-| `src/story.ts`、`public/story/` | 仓库 v1 Schema、默认空模板、匹配、分支及可见性 |
+| `src/story.ts`、`public/story/` | 仓库 v1 Schema、剧情库、版本匹配、分支及可见性 |
 | `src/presentation_map.ts`、`public/assets/art/` | 事件及结局的美术映射和 18 张本地图片 |
 | `src/audio.ts`、`src/audio-cues.ts`、`public/assets/audio/` | 离线音效、心跳与按回合播放 |
 | `desktop/`、`android/` | Windows 便携壳、Android 原生壳和 Android 文件选择器 |

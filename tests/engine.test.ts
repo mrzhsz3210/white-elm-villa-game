@@ -11,8 +11,7 @@ import { act, previewPlan } from '../src/game/player.ts'
 import { exits, quickActions, WAIT } from '../src/game/options.ts'
 import { runTurn, surrender } from '../src/game/turn.ts'
 import { exportSnapshot, importSnapshot } from '../src/game/saves.ts'
-import { decodeStory, indexStory, matchStory, storyText } from '../src/story.ts'
-import { readFileSync } from 'node:fs'
+import { decodeStory, indexStory, matchStory, storyText, type Story } from '../src/story.ts'
 
 const turn = (s: GameState, actions: Action[] = WAIT.actions) => {
   const r = runTurn(s, actions)
@@ -226,20 +225,31 @@ test('snapshot preserves deterministic continuation and rejects invalid coordina
 })
 
 test('draft Schema v1 compatibility and independent privacy on both story entries and engine events', () => {
-  const input = JSON.parse(readFileSync(new URL('../public/story/white-elm-story.json', import.meta.url),'utf-8'))
+  const input: Story = {
+    $schema: './white-elm-story.schema.json', schema_version: 1, locale: 'zh-CN', status: 'draft',
+    entries: {
+      'scene.myrrh.watch_empty_spot': {
+        kind: 'scene', trigger: { event: 'myrrh.watch.empty_spot_discovered' },
+        visibility: 'postgame_or_author', variants: { immersive: '长文', concise: '短文', scent: '香气' },
+      },
+      'branch.start.spawn': {
+        kind: 'branch', trigger: { event: 'game.spawn_selection_opened' }, visibility: 'player', variants: {},
+        choices: { bedroom: { label: '卧室惊醒', action_id: 'game.choose_bedroom' } },
+      },
+    },
+  }
   const event = {
     turn: 2, id: 'myrrh.watch.empty_spot_discovered', text: '',
     facts: { room_id: 'own' }, visibility: 'postgame_or_author' as const,
   }
-  input.entries['scene.myrrh.watch_empty_spot'].variants = { immersive: '长文', concise: '短文', scent: '香气' }
   const index = indexStory(decodeStory(input))
   assert.deepEqual(matchStory(index, event, 'player'), [])
   const match = matchStory(index, event, 'truth')[0]
-  assert.equal(storyText(match.entry, 'concise').body, '短文')
-  assert.equal(storyText(match.entry, 'immersive').scent, '香气')
+  assert.equal(storyText(match, 'concise').body, '短文')
+  assert.equal(storyText(match, 'immersive').scent, '香气')
   input.entries['scene.myrrh.watch_empty_spot'].visibility = 'player'
   assert.deepEqual(matchStory(indexStory(decodeStory(input)), event, 'player'), [])
-  input.entries['branch.start.spawn'].choices.bedroom.next_entry_id = 'missing.entry'
+  input.entries['branch.start.spawn'].choices!.bedroom.next_entry_id = 'missing.entry'
   assert.throws(() => decodeStory(input), /不存在/)
 })
 

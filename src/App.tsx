@@ -391,7 +391,9 @@ export default function App() {
       <TitleLogo/>
       {intro.length > 0 && <StoryCards matches={intro} mode={reading}/>}
       <div className="home-actions">
-        <button className="button primary" onClick={() => setScreen('select')}>开始追逐<Icon name="arrow"/></button>
+        <button className="button primary" disabled={!story && !storyFault} onClick={() => setScreen('select')}>
+          {!story && !storyFault ? '正在读取剧情' : '开始追逐'}<Icon name="arrow"/>
+        </button>
         {state && <button className="button" onClick={resume}>{state.ending ? '查看上局结算' : '继续上局'}<small>{state.completed} 轮</small></button>}
         <div className="home-utilities">
           <button className="button quiet" onClick={() => setDialog({ kind: 'save' })}>导入存档</button>
@@ -422,11 +424,10 @@ export default function App() {
           const scene = openingMatches(index, [{
             ...lobbyEvent, id: 'game.started', facts: { room_id: spawn === 'bedroom' ? 'own' : 'hall', floor: spawn === 'bedroom' ? '2F' : '1F', spawn, mode },
           }], data?.next_entry_id)[0]
-          const sceneText = scene && storyText(scene.entry, 'concise').body
-          const caption = sceneText ? `${sceneText.slice(0, 95)}${sceneText.length > 95 ? '…' : ''}` :
-            spawn === 'bedroom' ? '二楼主角卧室 · 衣柜、床底和东墙细缝' : '一楼门厅 · 正门与上下两层的楼梯'
+          const sceneText = scene && storyText(scene, 'concise').body
+          const caption = sceneText || (spawn === 'bedroom' ? '二楼主角卧室 · 衣柜、床底和东墙细缝' : '一楼门厅 · 正门与上下两层的楼梯')
           return <button className="choice-row spawn-button" key={spawn} onClick={() => newGame(spawn, data?.next_entry_id)}>
-            <span>{data?.label ?? SPAWN_NAMES[spawn]}<small>{caption}</small></span><Icon name="arrow"/>
+            <span>{data?.label ?? SPAWN_NAMES[spawn]}<small className="story-copy">{caption}</small></span><Icon name="arrow"/>
           </button>
         })}
       </div>

@@ -8,7 +8,7 @@
 - `branch` 配置 `choices`。使用客户端已经实现的动作 ID。 `next_entry_id` 对应的条目须存在，并且实际行动之后产生的事件仍须命中它的触发条件。
 - `scene` 在对局的演出区显示。 `ending` 只在已锁定的结局页显示，`ending_id` 须与实际结局相符。
 - `visibility: "player"` 只包含实时可见的信息。 `visibility: "postgame_or_author"` 在结局的真相复盘里播放。引擎自身标为隐藏的事件也只能在复盘出现。
-- `variants.immersive` 和 `variants.concise` 分别提供沉浸与简洁正文。支持 `default` 和其他版本名。没有简洁文案时客户端会截短正文。
+- `variants.immersive` 和 `variants.concise` 分别提供沉浸与简洁正文。支持 `immersive_v01`、`concise_v01` 等带编号的版本，以及 `default`。没有简洁文案时显示原版正文。客户端按事件和事实选择文案版本。
 - `variants.scent` 写嗅觉卡。 `variants.sanity` 写理智侵蚀卡。实际扣减数值由引擎给出。理智、时间、物品、猎手位置和结局都以事件事实为准。
 - `status: "draft"` 允许留空。各条目有可播放内容、分支具备选项时可切换为 `ready`，然后执行 `npm run build` 检查。
 

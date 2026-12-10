@@ -7,18 +7,15 @@ import { COVER, EMBLEM, ENDING_ART, PORTRAITS, PRESENTATION_MAP, eventArt, event
 import { matchStory, storyText, type Match, type StoryIndex, type Reading, type Choice } from '../story.ts'
 import { Art, Icon } from './Art.tsx'
 
-export function Paragraphs({ text }: { text: string }) {
-  return <>{text.split(/\n\s*\n|\n/).filter(Boolean).map((line, i) => <p key={i}>{line}</p>)}</>
-}
-
 export function StoryCards({ matches, mode, loss }: { matches: Match[]; mode: Reading; loss?: number }) {
   return <>
     {matches.map(match => {
-      const copy = storyText(match.entry, mode)
-      return <div className="story-cards" key={match.id}>
-        {copy.body && <div className="prose"><Paragraphs text={copy.body}/></div>}
-        {copy.scent && <div className="scent-card"><h3><Icon name="spark" size={15}/>嗅觉残留</h3><Paragraphs text={copy.scent}/></div>}
-        {copy.sanity && <div className="sanity-card"><h3>理智侵蚀 {typeof loss === 'number' && loss > 0 && <span>−{loss}</span>}</h3><Paragraphs text={copy.sanity}/></div>}
+      const copy = storyText(match, mode)
+      if (!copy.body && !copy.scent && !copy.sanity) return null
+      return <div className="story-cards" key={match.id} data-story-entry={match.id}>
+        {copy.body && <p className="prose story-copy">{copy.body}</p>}
+        {copy.scent && <div className="scent-card"><h3><Icon name="spark" size={15}/>嗅觉残留</h3><p className="story-copy">{copy.scent}</p></div>}
+        {copy.sanity && <div className="sanity-card"><h3>理智侵蚀 {typeof loss === 'number' && loss > 0 && <span>−{loss}</span>}</h3><p className="story-copy">{copy.sanity}</p></div>}
       </div>
     })}
   </>
@@ -60,7 +57,10 @@ export function SceneFeed({ state, index, mode, onChoice, preferredEntry, childr
       {(events.length === 0 && !sound.length) && <p className="muted">这一轮没有新的动静。</p>}
       {events.map((event, i) => {
         const matches = matchesFor(event)
-        const authored = matches.some(match => Object.keys(match.entry.variants).length > 0)
+        const authored = matches.some(match => {
+          const copy = storyText(match, mode)
+          return Boolean(copy.body || copy.scent || copy.sanity)
+        })
         const art = eventArt(event)
         const loss = event.id === 'sanity.lost' ? Number(event.facts.amount ?? 0) : undefined
         const text = event.id === 'myrrh.watch.started' ? '' : event.text

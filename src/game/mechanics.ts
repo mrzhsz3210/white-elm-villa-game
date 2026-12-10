@@ -99,7 +99,9 @@ export function finish(s: GameState, id: EndingId, reason: Ending['reason'], cou
   if (s.watch && id === 'sanity_collapse') {
     emit(s, 'myrrh.watch.sanity_surrender', '', { ending_id: id, hunter_id: 'myrrh' })
   }
-  emit(s, 'game.ended', REASONS[reason], { ending_id: id, reason, photo, survived_turns: s.ending.completed })
+  emit(s, 'game.ended', REASONS[reason], {
+    ending_id: id, reason, photo, survived_turns: s.ending.completed, hunter_id: hunter ?? '', worn_id: s.worn ?? '',
+  })
   if (photo) emit(s, 'egg.crossdress.photo', '留影已解锁。', { ending_id: id })
   for (const arrival of s.ending.gathering) {
     const names = arrival.rooms.map(node => ROOMS[node].name)

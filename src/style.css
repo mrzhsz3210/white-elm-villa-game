@@ -40,6 +40,7 @@ svg { flex-shrink: 0; }
 ::placeholder { color: var(--dim); }
 .muted { color: var(--muted); }
 .prose { font: 16px/1.8 var(--serif); white-space: pre-wrap; }
+.story-copy { white-space: pre-wrap; overflow-wrap: anywhere; }
 .prose p + p { margin-top: .7em; }
 .button-row { display: flex; flex-wrap: wrap; gap: 9px; align-items: center; }
 

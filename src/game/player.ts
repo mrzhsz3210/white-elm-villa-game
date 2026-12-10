@@ -91,8 +91,10 @@ function consume(s: GameState, id: BagItem) {
 
 function takeLoot(s: GameState, id: CollectibleId, from: string) {
   s.loot[id].placed = 'carried'
+  const item = COLLECTIBLES[id]
   emit(s, 'collectible.found', `收下了${COLLECTIBLES[id].name}。`, {
-    collectible_id: id, hunter_id: COLLECTIBLES[id].owner, item_kind: COLLECTIBLES[id].kind, source: from,
+    collectible_id: id, hunter_id: item.owner, item_kind: item.kind, source: from,
+    holding_both_kinds: collected(s).some(held => COLLECTIBLES[held].kind !== item.kind),
   })
 }
 

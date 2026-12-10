@@ -1,5 +1,6 @@
 import validate from './story-validator.mjs'
 import type { EndingId, Fact, GameEvent, Visibility } from './game/model.ts'
+import { CRATES } from './game/world.ts'
 
 export type Reading = 'immersive' | 'concise'
 export type Choice = { label: string; action_id: string; next_entry_id?: string }
@@ -18,8 +19,35 @@ export type Story = {
   status: 'draft' | 'ready'
   entries: Record<string, StoryEntry>
 }
-export type Match = { id: string; entry: StoryEntry }
-export type StoryIndex = ReadonlyMap<string, Match[]>
+type EntryRef = { id: string; entry: StoryEntry }
+export type Match = EntryRef & { event: GameEvent }
+export type StoryIndex = ReadonlyMap<string, EntryRef[]>
+
+// The supplied collection groups some context-specific passages under one trigger.
+const VARIANT_FACTS: Record<string, Record<string, Record<string, Fact>>> = {
+  'scene.hunter.seen': {
+    immersive_v01: { hunter_id: 'fennel' },
+    immersive_v02: { hunter_id: 'myrrh' },
+    immersive_v03: { hunter_id: 'tonka' },
+    immersive_v04: { hunter_id: 'fennel' },
+    immersive_v05: { hunter_id: 'myrrh' },
+  },
+  'scene.collectible.found': {
+    immersive_v01: { item_kind: 'heels' },
+    immersive_v02: { item_kind: 'socks' },
+    immersive_v03: { holding_both_kinds: true },
+    immersive_v04: { item_kind: 'heels' },
+    immersive_v05: { item_kind: 'socks' },
+    concise_v01: { item_kind: 'heels' },
+    concise_v02: { item_kind: 'socks' },
+  },
+  'ending.captured': {
+    immersive_v01: { hunter_id: 'tonka', worn_id: 'coat_myrrh' },
+    immersive_v02: { room_id: 'living' },
+    immersive_v03: { room_id: 'living' },
+  },
+  'ending.dawn': { immersive_v02: { room_id: 'hall' } },
+}
 
 export const BRANCH_ACTIONS = new Set([
   'game.choose_bedroom', 'game.choose_entryway', 'action.wait', 'action.wall', 'action.stealth',
@@ -43,7 +71,7 @@ export function decodeStory(value: unknown): Story {
 }
 
 export function indexStory(story?: Story): StoryIndex {
-  const byEvent = new Map<string, Match[]>()
+  const byEvent = new Map<string, EntryRef[]>()
   for (const [id, entry] of Object.entries(story?.entries ?? {})) {
     const list = byEvent.get(entry.trigger.event) ?? []
     list.push({ id, entry })
@@ -52,21 +80,52 @@ export function indexStory(story?: Story): StoryIndex {
   return byEvent
 }
 
+function satisfies(facts: Record<string, Fact>, expected: Record<string, Fact> = {}) {
+  return Object.entries(expected).every(([key, value]) => facts[key] === value)
+}
+
 export function matchStory(index: StoryIndex, event: GameEvent, audience: 'player' | 'truth', ending?: EndingId): Match[] {
   if (audience === 'player' && event.visibility !== 'player') return []
-  return (index.get(event.id) ?? []).filter(({ entry }) => {
+  return (index.get(event.id) ?? []).filter(({ id, entry }) => {
     if (audience === 'player' && entry.visibility !== 'player') return false
     if (audience === 'truth' && event.visibility === 'player' && entry.visibility === 'player') return false
     if (entry.kind === 'ending' && (!ending || entry.ending_id !== ending)) return false
-    return Object.entries(entry.trigger.match ?? {}).every(([key, expected]) => event.facts[key] === expected)
-  })
+    if (id === 'scene.fennel.aura' && event.facts.covered === false) return false
+    return satisfies(event.facts, entry.trigger.match)
+  }).map(ref => ({ ...ref, event }))
 }
 
-export function storyText(entry: StoryEntry, reading: Reading) {
-  const { immersive, concise, default: fallback, scent, sanity, ...alternates } = entry.variants
-  const full = immersive ?? fallback ?? Object.values(alternates)[0] ?? concise ?? ''
-  const clipped = full.length > 150 ? `${full.slice(0, 150)}…` : full
-  return { body: reading === 'concise' ? concise ?? clipped : full, scent, sanity }
+function variantFits(match: Match, key: string) {
+  const facts = match.event.facts
+  if (match.id === 'scene.myrrh.watch_started' && /^immersive_v\d+$/.test(key) &&
+      typeof facts.spot_id === 'string' && Object.prototype.hasOwnProperty.call(CRATES, facts.spot_id)) {
+    return key === 'immersive_v09'
+  }
+  return satisfies(facts, VARIANT_FACTS[match.id]?.[key])
+}
+
+function variantIndex(match: Match) {
+  const facts = Object.keys(match.event.facts).sort().map(key => [key, match.event.facts[key]])
+  const seed = JSON.stringify([match.id, match.event.turn, facts])
+  let hash = 2166136261
+  for (let i = 0; i < seed.length; i += 1) hash = Math.imul(hash ^ seed.charCodeAt(i), 16777619)
+  return hash >>> 0
+}
+
+export function storyText(match: Match, reading: Reading) {
+  const { scent, sanity, default: fallback, ...variants } = match.entry.variants
+  const matching = Object.entries(variants).filter(([key]) => variantFits(match, key))
+  const index = variantIndex(match)
+  const named = (mode: Reading) => {
+    const pool = matching.filter(([key]) => key.startsWith(`${mode}_`))
+    return matching.find(([key]) => key === mode)?.[1] ?? (pool.length ? pool[index % pool.length][1] : undefined)
+  }
+  const immersive = named('immersive')
+  const concise = named('concise')
+  const alternate = matching.find(([key]) => key !== 'immersive' && key !== 'concise' &&
+    !key.startsWith('immersive_') && !key.startsWith('concise_'))?.[1]
+  const body = (reading === 'concise' ? concise : immersive) ?? immersive ?? fallback ?? alternate ?? concise ?? ''
+  return { body, scent, sanity }
 }
 
 export async function loadStory(signal: AbortSignal) {
