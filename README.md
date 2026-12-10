@@ -1,0 +1,64 @@
+# 白榆温特家别墅 · 离线游戏
+
+Windows 和 Android 共用 React、TypeScript 与 Vite 界面及同一套回合引擎。应用运行时从内置资源读取剧情和图片，存档保存在本机。Windows 便携程序使用 Electron，Android 使用 Capacitor 与系统 WebView。
+
+![白榆温特家别墅的门厅](public/assets/art/cg_cover_villa.png)
+
+## 下载试玩
+
+从 [GitHub Releases](https://github.com/mrzhsz3210/white-elm-villa-game/releases/latest) 下载 Windows x64 便携版或 Android 测试 APK。Windows 双击即可进入游戏。Android APK 使用测试签名，安装流程随设备设置而异。
+
+## 游玩
+
+- **黎明破局**可以撑过二十回合，或集齐六件收集品后从正门离开。**无尽黑夜**持续到捕获、失控或主动投降。
+- **战术预演**按顺序排入最多两个主动作和一个微动作，移动最多一次。选「确认执行」结算。**极简直出**点一个快捷行动就结算。回合推进十秒游戏时间。
+- 在地图上切换楼层，或从当前房间的门、窗按钮选择路径。暗门发现前保持隐藏。实时猎手头像仅随目击显示。
+- 暂停菜单可以导入、导出或复制 `【白榆存档快照】`。快照的后台数据含剧透。应用接受本客户端结构的完整纯文本或 JSON 快照。缺少必填状态的旧对话快照会显示校验结果。
+- 终局的「真相复盘时间轴」显示本局实际触发的隐藏事件。
+
+## 构建
+
+开发依赖使用 Node.js 24 与 npm。Android 构建使用 JDK 21、Android SDK 35 与仓库内 Gradle Wrapper。
+
+```powershell
+npm ci
+npm test
+npm run build
+npm run preview
+```
+
+Windows 便携程序生成到 `release/`。
+
+```powershell
+npm run package:win
+```
+
+在已设置 `JAVA_HOME` 和 `ANDROID_HOME` 的环境中生成测试 APK。输出位于 `android/app/build/outputs/apk/debug/`。
+
+```powershell
+npm run sync:android
+Set-Location android
+.\gradlew.bat :app:assembleDebug
+```
+
+修改开发用界面时，可运行 `npm run story:compile` 后再运行 `npm run dev`。浏览器验证脚本使用本机 Chromium 或 Edge。先以 `npm run preview -- --port 4182` 启动预览，再运行 `node scripts/smoke.mjs`。使用 Edge 时将 `WHITE_ELM_BROWSER` 设为 `msedge`。
+
+## 代码与数据
+
+| 入口 | 职责 |
+| --- | --- |
+| `src/game/world.ts` | 19 个室内节点、事件门边、11 对精确窗格、九箱、固定道具与界面名称 |
+| `src/game/player.ts`、`turn.ts`、`hunters.ts` | 顺序预演、五阶段结算、猎手情报、确定性随机数和终局 |
+| `src/game/saves.ts` | 快照校验、纯文本导入导出、本机进度 |
+| `src/story.ts`、`public/story/` | 仓库 v1 Schema、默认空模板、匹配、分支及可见性 |
+| `src/presentation_map.ts`、`public/assets/art/` | 事件及结局的美术映射和 18 张本地图片 |
+| `desktop/`、`android/` | Windows 便携壳、Android 原生壳和 Android 文件选择器 |
+
+剧情交接见 [STORY.md](STORY.md)。原始出图提示词见 [ART.md](ART.md)。
+
+## 规则取值
+
+基线为同作者的聊天版游戏规则 v2.4.0。「明知故纵」沿用剧情模板中的既有事件。当前裁决为没药主动检查玩家所在的闭合藏身处时先警告一次，下一轮履行搜查。玩家若已离开，后台记录她打开空藏点的事件。隐匿继续按正常的搜查豁免规则结算。
+
+聊天主持自由分配的内容在客户端使用确定的判据。猎手日常依各自巡查顺序和可获取的情报行动，空找三轮后转层。茴香的视线、气场与没药的气息以房间节点和当前门边抽样。每组木箱由一双鞋、一个初开冲击箱和一件可取物构成。冷香护足霜、微潮丝巾与穿衣伪装的持续回合从使用回合开始计。原始规则采用动作费用和已完成回合数校验时间。
+

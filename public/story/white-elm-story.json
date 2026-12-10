@@ -1,0 +1,70 @@
+{
+  "$schema": "./white-elm-story.schema.json",
+  "schema_version": 1,
+  "locale": "zh-CN",
+  "status": "draft",
+  "entries": {
+    "opening.lobby": {
+      "kind": "opening",
+      "trigger": { "event": "game.lobby_opened" },
+      "visibility": "player",
+      "variants": {}
+    },
+    "branch.start.spawn": {
+      "kind": "branch",
+      "trigger": { "event": "game.spawn_selection_opened" },
+      "visibility": "player",
+      "variants": {},
+      "choices": {
+        "bedroom": {
+          "label": "卧室惊醒",
+          "action_id": "game.choose_bedroom",
+          "next_entry_id": "opening.bedroom"
+        },
+        "entryway": {
+          "label": "归家异样",
+          "action_id": "game.choose_entryway",
+          "next_entry_id": "opening.entryway"
+        }
+      }
+    },
+    "opening.bedroom": {
+      "kind": "opening",
+      "trigger": { "event": "game.started", "match": { "room_id": "own" } },
+      "visibility": "player",
+      "variants": {}
+    },
+    "opening.entryway": {
+      "kind": "opening",
+      "trigger": { "event": "game.started", "match": { "room_id": "hall" } },
+      "visibility": "player",
+      "variants": {}
+    },
+    "scene.myrrh.watch_started": {
+      "kind": "scene",
+      "trigger": { "event": "myrrh.watch.started" },
+      "visibility": "player",
+      "variants": {}
+    },
+    "scene.myrrh.watch_empty_spot": {
+      "kind": "scene",
+      "trigger": { "event": "myrrh.watch.empty_spot_discovered" },
+      "visibility": "postgame_or_author",
+      "variants": {}
+    },
+    "ending.myrrh.watch_surrender": {
+      "kind": "ending",
+      "trigger": { "event": "myrrh.watch.sanity_surrender" },
+      "visibility": "player",
+      "ending_id": "sanity_collapse",
+      "variants": {}
+    },
+    "ending.dawn": {
+      "kind": "ending",
+      "trigger": { "event": "game.ended", "match": { "ending_id": "dawn" } },
+      "visibility": "player",
+      "ending_id": "dawn",
+      "variants": {}
+    }
+  }
+}

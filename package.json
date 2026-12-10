@@ -1,0 +1,53 @@
+{
+  "name": "white-elm-villa",
+  "version": "0.1.0",
+  "private": true,
+  "description": "白榆温特家别墅离线回合制追逐游戏",
+  "author": "CELE杨",
+  "type": "module",
+  "main": "desktop/main.cjs",
+  "scripts": {
+    "dev": "vite",
+    "story:compile": "node scripts/compile-story.mjs",
+    "story:check": "node scripts/check-story.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run story:compile && node --disable-warning=ExperimentalWarning --test tests/*.test.ts",
+    "build": "npm run story:compile && npm run story:check && npm run typecheck && vite build",
+    "preview": "vite preview",
+    "desktop": "electron .",
+    "package:win": "npm run build && electron-builder --win portable --x64",
+    "sync:android": "npm run build && cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "7.6.11",
+    "@capacitor/core": "7.6.11",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "7.6.11",
+    "@playwright/test": "^1.60.0",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "latest",
+    "ajv": "^8.17.1",
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0",
+    "typescript": "^5.9.3",
+    "vite": "8.4.2"
+  },
+  "build": {
+    "appId": "com.cele.whiteelm",
+    "productName": "白榆温特家别墅",
+    "directories": { "output": "release" },
+    "files": ["dist/**", "desktop/**", "!node_modules/**"],
+    "artifactName": "WhiteElmVilla-${version}-win-x64.${ext}",
+    "win": {
+      "target": "portable",
+      "icon": "desktop/icon.ico",
+      "signAndEditExecutable": false
+    }
+  }
+}
+

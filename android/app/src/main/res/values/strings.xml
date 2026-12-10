@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">白榆温特家别墅</string>
+    <string name="title_activity_main">白榆温特家别墅</string>
+    <string name="package_name">com.cele.whiteelm</string>
+    <string name="custom_url_scheme">com.cele.whiteelm</string>
+</resources>

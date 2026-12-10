@@ -1,0 +1,128 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "白榆宅邸追逐游戏剧情库",
+  "description": "离线版从命中的条目读取文案。AI 主持可以引用、改写文案或即兴演出，须遵守游戏已确认的行动、感知、角色知识和结局。猎手行动、概率、理智变化和胜负由游戏规则结算。status 为 ready 表示通过文案完整度检查，实际触发覆盖仍由游戏测试确认。",
+  "type": "object",
+  "required": ["$schema", "schema_version", "locale", "status", "entries"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string", "minLength": 1 },
+    "schema_version": { "const": 1 },
+    "locale": { "type": "string", "pattern": "^[a-zA-Z]{2,8}(-[a-zA-Z0-9]{2,8})*$" },
+    "status": {
+      "enum": ["draft", "ready"],
+      "description": "draft 允许空文案池。ready 要求每个条目至少有一条可播放文案，分支至少有两个选项。"
+    },
+    "entries": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": { "$ref": "#/$defs/event_id" },
+      "additionalProperties": { "$ref": "#/$defs/entry" },
+      "description": "键名为稳定的剧情条目 ID。补写或改写文案时沿用键名。"
+    }
+  },
+  "if": { "properties": { "status": { "const": "ready" } } },
+  "then": {
+    "properties": {
+      "entries": {
+        "additionalProperties": {
+          "properties": {
+            "variants": { "minProperties": 1 },
+            "choices": { "minProperties": 2 }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "key": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "event_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$"
+    },
+    "nonblank_text": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "trigger": {
+      "type": "object",
+      "required": ["event"],
+      "additionalProperties": false,
+      "properties": {
+        "event": {
+          "$ref": "#/$defs/event_id",
+          "description": "游戏端发出的事件。填写文案时使用已经给定的事件名。"
+        },
+        "match": {
+          "type": "object",
+          "propertyNames": { "$ref": "#/$defs/key" },
+          "additionalProperties": { "type": ["string", "number", "boolean"] },
+          "description": "只匹配游戏端提供的事实。所有键都需与事件事实值相等，例如 room_id 等于 own。"
+        }
+      }
+    },
+    "choice": {
+      "type": "object",
+      "required": ["label", "action_id"],
+      "additionalProperties": false,
+      "properties": {
+        "label": { "$ref": "#/$defs/nonblank_text" },
+        "action_id": {
+          "$ref": "#/$defs/event_id",
+          "description": "由游戏引擎接收并判定是否合法的行动 ID。"
+        },
+        "next_entry_id": {
+          "$ref": "#/$defs/event_id",
+          "description": "行动成功后可接续的条目 ID。若提供，须引用 entries 中存在的条目，且届时仍须满足目标条目的触发条件。"
+        }
+      }
+    },
+    "entry": {
+      "type": "object",
+      "required": ["kind", "trigger", "visibility", "variants"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": ["opening", "scene", "branch", "ending"],
+          "description": "opening 为开场，scene 为普通演出，branch 有实际可选动作，ending 为已判定结局的演出。"
+        },
+        "trigger": { "$ref": "#/$defs/trigger" },
+        "visibility": {
+          "enum": ["player", "postgame_or_author"],
+          "description": "player 可以在相应触发时向玩家展示，只写玩家此刻可感知的内容。postgame_or_author 只在结算后或作者视角展示。"
+        },
+        "variants": {
+          "type": "object",
+          "propertyNames": { "$ref": "#/$defs/key" },
+          "additionalProperties": { "$ref": "#/$defs/nonblank_text" },
+          "description": "键名为文案版本 ID，例如 v01。值为可直接播放的完整正文。同池各版写同一件事，保留相同的因果、行动和结算结果。"
+        },
+        "choices": {
+          "type": "object",
+          "propertyNames": { "$ref": "#/$defs/key" },
+          "additionalProperties": { "$ref": "#/$defs/choice" },
+          "description": "仅 branch 使用。键名是选项 ID，每项关联已定义的游戏行动。"
+        },
+        "ending_id": {
+          "$ref": "#/$defs/key",
+          "description": "仅 ending 使用。引用规则已锁定的结局 ID，多个演出可以引用同一个结局。"
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "kind": { "const": "branch" } } },
+          "then": { "required": ["choices"] },
+          "else": { "not": { "required": ["choices"] } }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "ending" } } },
+          "then": { "required": ["ending_id"] },
+          "else": { "not": { "required": ["ending_id"] } }
+        }
+      ]
+    }
+  }
+}
