@@ -1,4 +1,4 @@
-# 白榆深夜终端
+# 白榆病娇系统
 
 Windows 和 Android 共用 React、TypeScript 与 Vite 界面及同一套回合引擎。应用运行时从内置资源读取剧情和图片，存档保存在本机。Windows 便携程序使用 Electron，Android 使用 Capacitor 与系统 WebView。
 
