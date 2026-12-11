@@ -31,7 +31,7 @@ type LegacyPack = Omit<Pack, 'version' | 'events' | 'milestones'> & {
   events: Record<string, string | string[]>
   milestones?: Record<string, string | string[]>
 }
-export type Library = { duty: Role; packs: Partial<Record<Role, Pack>> }
+export type Library = { duty: Role; packs: Partial<Record<Role, Pack>>; draft?: Pack[] }
 export type Variables = Record<string, string | number>
 export type Beat = { key: string; variables: Variables }
 export type Scene = Beat & { id: string; role: Role; ending?: Beat }
@@ -132,6 +132,10 @@ export function decodeLibrary(value: unknown): Library {
     const pack = decodePack(raw)
     if (role !== pack.role) throw new Error(role + ' 的角色包与存放位置不符。')
     packs[pack.role] = pack
+  }
+  if (Array.isArray(library.draft) && library.draft.length) {
+    try { return { duty: library.duty, packs, draft: decodePackFile(library.draft) } }
+    catch { /* An invalid preview must not hide already applied packs. */ }
   }
   return { duty: library.duty, packs }
 }

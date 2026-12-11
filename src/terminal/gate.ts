@@ -15,6 +15,7 @@ export type GateSnapshot = {
   serviceEnabled: boolean
   serviceConnected: boolean
   batteryOptimizationExempt: boolean | null
+  quotaResetAt: number | null
   config: GateConfig
   apps: AppUsage[]
   scheduled: Window | null
@@ -96,6 +97,21 @@ export function gateScene(snapshot: GateSnapshot, app: AppUsage, now: number, du
 }
 
 export function gateTransition(before: GateSnapshot, next: GateSnapshot, now: number, then: number, duty: Role): Scene | null {
+  if (next.quotaResetAt != null && next.quotaResetAt !== before.quotaResetAt) {
+    const apps = next.apps.filter(app => !app.protected && !next.config.protectedApps.includes(app.id) && next.config.quotas[app.id] > 0)
+    return scene('gate.quota_reset', duty, 'quota:reset:' + next.quotaResetAt, {
+      app: apps.length === 1 ? apps[0].name : '受控应用',
+    })
+  }
+  const changed = next.apps.find(app => !app.protected && !next.config.protectedApps.includes(app.id) &&
+    next.config.quotas[app.id] > 0 && (next.config.quotas[app.id] !== before.config.quotas[app.id] ||
+      before.config.protectedApps.includes(app.id)))
+  if (changed) return scene('gate.config_saved', duty, 'quota:config:' + now + ':' + changed.id, {
+    app: changed.name, quota: duration(next.config.quotas[changed.id] * MINUTE),
+  })
+  if (before.health === 'interrupted' && next.health === 'ready') {
+    return scene('gate.service_restored', duty, 'gate:restored:' + now)
+  }
   const focus = active(next.focus, now)
   const previousFocus = active(before.focus, then)
   if (focus && focus.id !== previousFocus?.id) return scene('gate.focus_start', focus.role, focus.id + ':start', {

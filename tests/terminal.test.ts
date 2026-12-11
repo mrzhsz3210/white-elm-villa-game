@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { checkComplete, decodePack, defaultLibrary, events, resolveScene, roles, scene, type Pack } from '../src/terminal/dialogue.ts'
-import { active, chooseDraw, defaultConfig, gateScene, scheduleWindow, type AppUsage, type GateSnapshot } from '../src/terminal/gate.ts'
+import { checkComplete, decodeLibrary, decodePack, defaultLibrary, events, resolveScene, rolePack, roles, scene, type Pack, type Variables } from '../src/terminal/dialogue.ts'
+import { active, chooseDraw, defaultConfig, gateScene, gateTransition, scheduleWindow, type AppUsage, type GateSnapshot } from '../src/terminal/gate.ts'
 import {
   advanceQuit, beginRescue, initialQuit, readQuit, registerSmoke, rescueScene, setHistory, settleDraw, stopRescue, todayCount,
 } from '../src/terminal/quit.ts'
@@ -94,7 +94,7 @@ test('跨午夜保持同一配额周期，白名单与独立锁逐项判断', ()
   assert.equal(chooseDraw([video], config, null, [], request, after, false, () => 0).result.status, 'failed')
   const focus = { id: 'focus', role: 'fennel' as const, start: after, end: after + 5 * MINUTE }
   const snapshot: GateSnapshot = {
-    health: 'demo', usageAccess: false, serviceEnabled: false, serviceConnected: false, batteryOptimizationExempt: null,
+    health: 'demo', usageAccess: false, serviceEnabled: false, serviceConnected: false, batteryOptimizationExempt: null, quotaResetAt: null,
     config, apps: [video, phone], scheduled: scheduleWindow(config.schedule, after),
     focus, temporary: null, locks: [draw.lock], event: null,
   }
@@ -126,6 +126,17 @@ test('局部角色包校验、旧字符串转换、差分配对与安全变量�
   assert.equal(legacy.events.idle[0].line, '{address}，你好。')
 })
 
+test('重开时恢复待应用稿件，并继续播放已应用的演出', () => {
+  const applied = { ...source(), events: { idle: [{ ...example(), line: '当前演出。' }] } }
+  const draft = { ...source(), events: { idle: [{ ...example(), line: '待应用演出。' }] } }
+  const library = decodeLibrary(JSON.parse(JSON.stringify({
+    ...defaultLibrary, packs: { myrrh: applied }, draft: [draft],
+  })))
+  assert.deepEqual(library.draft, [draft])
+  assert.equal(resolveScene(scene('idle', 'myrrh', 'sample'), library).main.line, '当前演出。')
+  assert.deepEqual(decodeLibrary({ ...library, draft: [null] }), { ...defaultLibrary, packs: { myrrh: applied } })
+})
+
 test('每轮急救可抽到同一触发点的任意差分，重读后仍沿用本轮差分', () => {
   const authored = source('fennel')
   const variants = Array.from({ length: 12 }, (_, index) => ({
@@ -145,7 +156,39 @@ test('每轮急救可抽到同一触发点的任意差分，重读后仍沿用�
   assert.deepEqual(drawn, new Set(variants.map(variant => variant.id)))
 })
 
-test('完整包验收覆盖 43 个点、三个角色、长程里程碑和十个差分', () => {
+test('首次安装的三张默认卡均包含新增演出和原来的急救差分', () => {
+  const keys = ['gate.app_first_release', 'gate.quota_reset', 'gate.config_saved', 'gate.service_restored', 'villa.return_ending']
+  for (const role of roles) {
+    const pack = rolePack(defaultLibrary, role)
+    const variables: Variables = { app: '视频', remaining: '10:00', quota: '15 分钟', ending: '黎明', address: pack.address }
+    for (const key of keys) {
+      assert.equal(pack.events[key].length, 2)
+      const rendered = resolveScene(scene(key, role, 'new-install', variables), defaultLibrary)
+      const selected = pack.events[key].find(item => item.id === rendered.main.id)!
+      assert.equal(rendered.main.line, selected.line.replace(/\{(\w+)\}/g, (_, name) => String(variables[name])))
+    }
+  }
+  assert.equal(rolePack(defaultLibrary, 'fennel').events['craving.start'].length, 23)
+})
+
+test('新增门禁演出只在归零、实际修改配额或恢复连接时触发', () => {
+  const before: GateSnapshot = {
+    health: 'ready', usageAccess: true, serviceEnabled: true, serviceConnected: true,
+    batteryOptimizationExempt: true, quotaResetAt: null, config: defaultConfig,
+    apps: [{ id: 'video', name: '视频', protected: false, usedMs: 0 }],
+    focus: null, temporary: null, scheduled: null, locks: [], event: null,
+  }
+  const transition = (previous: GateSnapshot, next: GateSnapshot) => gateTransition(previous, next, start, start - 10, 'myrrh')
+  const next = { ...before, config: { ...defaultConfig, quotas: { video: 15 } } }
+  assert.deepEqual(transition(before, next)?.variables, { app: '视频', quota: '15 分' })
+  assert.equal(transition(before, next)?.key, 'gate.config_saved')
+  assert.equal(transition(next, { ...next, quotaResetAt: start })?.key, 'gate.quota_reset')
+  assert.equal(transition(next, next), null)
+  assert.equal(transition({ ...before, health: 'interrupted' }, before)?.key, 'gate.service_restored')
+  assert.equal(transition({ ...before, health: 'setup' }, before), null)
+})
+
+test('完整包验收覆盖目录、三个角色、长程里程碑和十个差分', () => {
   const packs = Object.fromEntries(roles.map(role => {
     const pack = source(role)
     for (const entry of events) {

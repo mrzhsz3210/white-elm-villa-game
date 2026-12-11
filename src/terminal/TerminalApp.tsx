@@ -49,6 +49,7 @@ export function TerminalApp() {
   const gateRevision = useRef(0)
   const duty = useRef<Role>(library.duty)
   const lastNativeEvent = useRef<string | undefined>(undefined)
+  const latestVillaEnding = useRef<{ gameId: string; title: string } | undefined>(undefined)
   const inFlight = useRef(new Set<string>())
   const drawRetryAt = useRef(new Map<string, number>())
   const libraryWriting = useRef(false)
@@ -96,11 +97,11 @@ export function TerminalApp() {
     const at = Date.now()
     const previous = gateRef.current
     const transition = previous ? gateTransition(previous.value, value, at, previous.at, duty.current) : null
-    if (transition) setGateNotice(transition)
     if (value.event && value.event.id !== lastNativeEvent.current) {
       lastNativeEvent.current = value.event.id
       setGateNotice(value.event)
     }
+    if (transition) setGateNotice(transition)
     gateRef.current = { value, at }
     setGate(value)
     setGateFault('')
@@ -171,6 +172,20 @@ export function TerminalApp() {
   const watcher = rolePack(library, library.duty)
   const gateData = gateFault && gate && onAndroid ? { ...gate, health: 'interrupted' as const, serviceConnected: false } : gate
   const permissions = onAndroid && tab === 'gate' ? <PhonePermissions data={gateFault ? null : gate}/> : undefined
+  const recordVillaEnding = useCallback((gameId: string, title: string) => { latestVillaEnding.current = { gameId, title } }, [])
+
+  function openTab(next: Tab) {
+    if (next === tab) return
+    const ending = latestVillaEnding.current
+    if (tab === 'villa' && ending) {
+      setDutyNotice(scene('villa.return_ending', library.duty, 'villa:return:' + ending.gameId, { ending: ending.title }))
+      latestVillaEnding.current = undefined
+    }
+    setFault('')
+    setTab(next)
+    window.scrollTo(0, 0)
+    if (next === 'villa') void refreshGate()
+  }
 
   return <div className="terminal-app">
     {!playVilla && <div className="terminal-shell" data-role={library.duty}>
@@ -233,21 +248,15 @@ export function TerminalApp() {
           <SceneCard value={scene('gate.focus_blocked_villa', library.duty, 'villa:' + focus.id, {
             app: '别墅', scope: '娱乐', remaining: countdown(focus.end - now), endsAt: deadline(focus.end),
           })} library={library}/>
-          <button className="terminal-button" onClick={() => setTab('quit')}>前往戒烟终端</button>
+          <button className="terminal-button" onClick={() => openTab('quit')}>前往戒烟终端</button>
         </section>}
       </main>}
       {packPanel && <PackPanel library={library} commit={commitLibrary} onClose={() => setPackPanel(false)}/>}
     </div>}
-    {(playVilla || visitedVilla) && <div className="villa-view" hidden={!playVilla}><VillaGame active={playVilla}/></div>}
+    {(playVilla || visitedVilla) && <div className="villa-view" hidden={!playVilla}><VillaGame active={playVilla} onEnding={recordVillaEnding}/></div>}
     <nav className="terminal-navigation" aria-label="终端导航">
       <div>{pages.map(page => <button key={page.id} aria-current={page.id === tab ? 'page' : undefined}
-        onClick={() => {
-          if (tab === page.id) return
-          setFault('')
-          setTab(page.id)
-          window.scrollTo(0, 0)
-          if (page.id === 'villa') void refreshGate()
-        }}>
+        onClick={() => openTab(page.id)}>
         <Icon name={page.icon} size={19}/>{page.name}
       </button>)}</div>
     </nav>

@@ -3,7 +3,7 @@ import { Icon } from '../ui/Art.tsx'
 import { Modal } from '../ui/Modal.tsx'
 import { type Library, type Scene, scene } from './dialogue.ts'
 import { active, gateScene, type GateConfig, type GateHealth, type GateSnapshot } from './gate.ts'
-import { gatePlatform } from './platform.ts'
+import { gatePlatform, onAndroid } from './platform.ts'
 import { SceneCard } from './SceneCard.tsx'
 import { countdown, deadline, minuteLabel, MINUTE, newId } from './time.ts'
 
@@ -79,7 +79,7 @@ export function PhonePermissions({ data }: { data: GateSnapshot | null }) {
       </div>
       <details>
         <summary>华为手机怎么设置</summary>
-        <p className="terminal-muted">在系统设置搜索「应用启动管理」，找到白榆深夜终端，改为手动管理。打开自动启动、关联启动和允许后台活动。还可以在最近任务里锁住白榆的卡片，防止一键清理时被关闭。</p>
+        <p className="terminal-muted">在「手机管家 → 应用启动管理」找到白榆，关闭自动管理，允许自启动、关联启动和后台活动。也可从「打开应用设置 → 耗电详情 → 启动管理」进入。划掉卡片后若显示拦截中断，请检查无障碍服务。</p>
       </details>
     </div>
     {fault && <p className="terminal-error" role="alert">{fault}</p>}
@@ -95,6 +95,9 @@ function GateSettings({ data, busy, onClose, onSave }: {
   data: GateSnapshot; busy: boolean; onClose: () => void; onSave: (config: GateConfig) => void
 }) {
   const [config, setConfig] = useState<GateConfig>(data.config)
+  const [search, setSearch] = useState('')
+  const query = search.trim().toLowerCase()
+  const apps = data.apps.filter(app => app.name.toLowerCase().includes(query) || app.id.toLowerCase().includes(query))
   const changeSchedule = (next: Partial<GateConfig['schedule']>) => setConfig(old => ({ ...old, schedule: { ...old.schedule, ...next } }))
   const submit = (event: FormEvent) => { event.preventDefault(); onSave(config) }
   return <Modal title="管控配置" onClose={busy ? undefined : onClose} className="terminal-modal">
@@ -109,8 +112,10 @@ function GateSettings({ data, busy, onClose, onSave }: {
       </div>
       <h3>娱乐应用</h3>
       <p className="terminal-muted">勾选要管控的应用并设定各自的分钟数。可将第三方紧急工具加入白名单。</p>
+      <label>搜索应用<input type="search" value={search} onChange={event => setSearch(event.target.value)}/></label>
       <div className="terminal-configuration-list">
-        {data.apps.map(app => {
+        {!apps.length && <p className="terminal-muted">没有匹配的应用。</p>}
+        {apps.map(app => {
           const ownProtection = config.protectedApps.includes(app.id)
           const managed = config.quotas[app.id] !== undefined
           return <div className="terminal-config-app" key={app.id}>
@@ -173,7 +178,9 @@ export function GatePage({ data, library, notice, now, busy, run, permissions }:
     {data.health !== 'ready' && <div className="terminal-status" data-health={data.health}>
       <div><strong>{healthLabels[data.health]}</strong><p>{data.health === 'demo' ? '配额、应用清单和外部拦截使用演示数据。'
         : data.health === 'stats' ? '已可读取用量，需要连接门禁服务才能拦截。'
-        : data.health === 'interrupted' ? '外部拦截服务不可用，已保存的锁仍按原截止时间计时。'
+        : data.health === 'interrupted' ? !data.serviceEnabled
+          ? '白榆门禁已关闭。重新启用无障碍服务后可恢复拦截，已保存的锁仍按原截止时间计时。'
+          : '外部拦截服务未连接，已保存的锁仍按原截止时间计时。'
         : '请在手机权限中完成授权。'}</p></div>
     </div>}
     <div className="terminal-columns">
@@ -204,7 +211,14 @@ export function GatePage({ data, library, notice, now, busy, run, permissions }:
         <SceneCard library={library} value={performance}/>
       </div>
       <section className="terminal-card terminal-apps">
-        <div className="terminal-card-heading"><div><h3>受控应用</h3><p>{period ? '各应用在本时段的独立配额' : '当前用量与独立配额'}</p></div></div>
+        <div className="terminal-card-heading terminal-quota-heading">
+          <div><h3>受控应用</h3><p>{period ? '各应用在本时段的独立配额' : '当前用量与独立配额'}</p></div>
+          {onAndroid && <button type="button" className="terminal-button compact" disabled={busy}
+            onClick={() => void run(gatePlatform.resetQuotaUsage)}>用量归零</button>}
+        </div>
+        {data.quotaResetAt != null && <p className="terminal-muted terminal-quota-reset" role="status">
+          最近归零 {deadline(data.quotaResetAt)}
+        </p>}
         {apps.length === 0 && <p className="terminal-muted terminal-empty">暂时没有受控应用，可在管控配置中添加。</p>}
         {apps.map(app => {
           const quota = data.config.quotas[app.id] * MINUTE

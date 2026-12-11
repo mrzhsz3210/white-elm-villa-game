@@ -13,6 +13,7 @@ type PhoneSetting = 'usage' | 'service' | 'battery' | 'app'
 type NativeGate = {
   snapshot(): Promise<GateSnapshot>
   configure(options: { config: GateConfig }): Promise<GateSnapshot>
+  resetQuotaUsage(): Promise<GateSnapshot>
   startFocus(options: StartSession): Promise<GateSnapshot>
   startTemporary(options: StartSession): Promise<GateSnapshot>
   stopTemporary(): Promise<GateSnapshot>
@@ -50,6 +51,7 @@ function loadPreview(): Preview {
 function snapshot(state: Preview, now = Date.now()): GateSnapshot {
   return {
     health: 'demo', usageAccess: false, serviceEnabled: false, serviceConnected: false, batteryOptimizationExempt: null,
+    quotaResetAt: null,
     config: state.config, apps: exampleApps, focus: state.focus, temporary: state.temporary,
     scheduled: scheduleWindow(state.config.schedule, now), locks: state.locks.filter(lock => lock.end > now), event: null,
   }
@@ -62,6 +64,7 @@ function savePreview(preview: Preview) {
 
 export const gatePlatform = {
   async snapshot() { return onAndroid ? gate.snapshot() : snapshot(loadPreview()) },
+  resetQuotaUsage: () => gate.resetQuotaUsage(),
   async configure(config: GateConfig) {
     validateConfig(config)
     if (onAndroid) return gate.configure({ config })

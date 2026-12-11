@@ -10,6 +10,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.PowerManager;
+import android.text.TextUtils;
 import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
@@ -26,11 +27,13 @@ public class GateAccessibilityService extends AccessibilityService {
     private static volatile GateAccessibilityService current;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable tick = () -> refresh();
+    private final Runnable dismissHint = this::hideHint;
     private GateController gate;
     private GateDialogue dialogue;
     private WindowManager windows;
     private String foreground;
     private View overlay;
+    private View hintView;
     private String overlayId;
     private TextView timer;
     private TextView action;
@@ -67,8 +70,9 @@ public class GateAccessibilityService extends AccessibilityService {
         CharSequence name = event.getPackageName();
         if (name == null) return;
         // Adding the overlay also produces window events from our own package.
-        if (overlay != null && getPackageName().contentEquals(name) && !MainActivity.class.getName().contentEquals(
+        if ((overlay != null || hintView != null) && getPackageName().contentEquals(name) && !MainActivity.class.getName().contentEquals(
             event.getClassName() == null ? "" : event.getClassName())) return;
+        if (!name.toString().equals(foreground)) hideHint();
         foreground = name.toString();
         failed = false;
         refresh();
@@ -81,18 +85,58 @@ public class GateAccessibilityService extends AccessibilityService {
         KeyguardManager keyguard = getSystemService(KeyguardManager.class);
         try {
             long now = System.currentTimeMillis();
-            GateController.Block block = power != null && power.isInteractive() &&
-                (keyguard == null || !keyguard.isKeyguardLocked()) ? gate.block(foreground, now) : null;
+            boolean visible = power != null && power.isInteractive() && (keyguard == null || !keyguard.isKeyguardLocked());
+            GateController.Block block = visible ? gate.block(foreground, now) : null;
             if (block == null) hide();
             else show(block, now);
-            String warning = gate.takeWarning();
-            if (warning != null) Toast.makeText(this, warning, Toast.LENGTH_SHORT).show();
+            GateController.Hint hint = gate.takeHint();
+            if (!visible || block != null) hideHint();
+            else if (hint != null) showHint(hint);
         } catch (RuntimeException error) {
             failed = true;
             hide();
+            hideHint();
             Log.w("WhiteElmGate", "Gate overlay interrupted.", error);
         }
         if (foreground != null && !foreground.equals(getPackageName())) handler.postDelayed(tick, 750L);
+    }
+
+    private void showHint(GateController.Hint hint) {
+        hideHint();
+        GateDialogue.Text text = speech(hint.scene);
+        String message = text == null ? hint.summary : hint.summary + "\n" + text.name + "：" + text.line;
+        TextView view = label(message, 15, 0xfff7efff, false);
+        view.setGravity(Gravity.START);
+        view.setMaxLines(5);
+        view.setEllipsize(TextUtils.TruncateAt.END);
+        view.setPadding(dp(16), dp(11), dp(16), dp(11));
+        GradientDrawable background = new GradientDrawable();
+        background.setColor(0xff21182d);
+        background.setCornerRadius(dp(15));
+        background.setStroke(dp(1), 0xff594768);
+        view.setBackground(background);
+        int width = Math.min(dp(420), getResources().getDisplayMetrics().widthPixels - dp(24));
+        WindowManager.LayoutParams params = new WindowManager.LayoutParams(width, -2,
+            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE |
+                WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE | WindowManager.LayoutParams.FLAG_SECURE, PixelFormat.TRANSLUCENT);
+        params.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
+        params.y = dp(66);
+        params.setTitle("白榆轻提示");
+        try {
+            windows.addView(view, params);
+            hintView = view;
+            handler.postDelayed(dismissHint, 5_000L);
+        } catch (RuntimeException error) {
+            Toast.makeText(this, hint.summary, Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void hideHint() {
+        handler.removeCallbacks(dismissHint);
+        if (hintView == null) return;
+        try { windows.removeViewImmediate(hintView); }
+        catch (IllegalArgumentException alreadyRemoved) { /* The system can remove it during unbind. */ }
+        hintView = null;
     }
 
     private void show(GateController.Block block, long now) {
@@ -207,6 +251,7 @@ public class GateAccessibilityService extends AccessibilityService {
         if (current == this) current = null;
         handler.removeCallbacks(tick);
         hide();
+        hideHint();
         return super.onUnbind(intent);
     }
 
@@ -215,6 +260,7 @@ public class GateAccessibilityService extends AccessibilityService {
         if (current == this) current = null;
         handler.removeCallbacks(tick);
         hide();
+        hideHint();
         super.onDestroy();
     }
 }

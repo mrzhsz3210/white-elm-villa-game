@@ -31,6 +31,8 @@ Gradle Wrapper 需要 JDK 21、Android SDK 35 和 Build Tools 34.0.0。启动 We
 
 外部 App 拦截由系统连接的「白榆门禁」服务执行，管控规则及到期时间保存在应用里。升级后可选择一个受控应用并开启短时娱乐反锁，退到桌面打开该应用，检查是否仍然拦截。随后可测试最近任务清理。若在系统设置中强行停止应用，需重新打开终端并确认服务状态。[Android 停止状态说明](https://developer.android.com/about/versions/15/behavior-changes-all#package-stopped-state)
 
+在「门禁 → 本时段应用配额」点「用量归零」，白榆会记住本机新的计量起点。此后的用量从排班开始和这次归零时间中较晚的一刻开始累计，退出或保存新配置后继续按这个起点计算。娱乐反锁和抽签锁各自按截止时间结束。
+
 ## 安装升级核对
 
 旧公开 v0.1.2 APK 的应用 ID 为 `com.cele.whiteelm`，签名证书 SHA-256 为 `cd7e1063603e31cfc8106ea8c86f203bf2844dc56fb818af3261f84b81620d83`。旧 APK 和本阶段仍使用 Capacitor Android 默认的 `https://localhost` WebView 来源。到真机升级时，用实际已安装 APK 的证书与待安装 APK 比较；安装升级需要原签名和保留应用数据。云端 Gradle 生成的调试 APK 使用当前环境的调试证书。

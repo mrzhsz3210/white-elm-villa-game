@@ -26,6 +26,14 @@ public class TerminalGatePlugin extends Plugin {
     }
 
     @PluginMethod
+    public void resetQuotaUsage(PluginCall call) {
+        run(call, now -> {
+            gate().resetQuotaUsage(now);
+            return changed(now);
+        });
+    }
+
+    @PluginMethod
     public void startFocus(PluginCall call) { start(call, "focus"); }
 
     @PluginMethod

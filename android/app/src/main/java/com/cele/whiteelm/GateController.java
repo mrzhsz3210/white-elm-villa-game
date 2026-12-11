@@ -35,7 +35,7 @@ final class GateController {
     private JSObject lastEvent;
     private long lastEventAt;
     private final Map<String, Long> warnedWindow = new HashMap<>();
-    private String pendingWarning;
+    private Hint pendingHint;
 
     static synchronized GateController get(Context context) {
         if (instance == null) instance = new GateController(context.getApplicationContext());
@@ -73,6 +73,19 @@ final class GateController {
         state = next;
     }
 
+    synchronized void resetQuotaUsage(long now) {
+        save(editingState().put("quotaResetAt", Math.max(now, state().optLong("quotaResetAt"))));
+        warnedWindow.clear();
+        pendingHint = null;
+        if (lastEvent != null && ("gate.warning".equals(lastEvent.optString("key")) ||
+            "gate.app_first_release".equals(lastEvent.optString("key")) ||
+            "gate.blocked".equals(lastEvent.optString("key")))) lastEvent = null;
+    }
+
+    private static long quotaStart(JSONObject saved, long periodStart) {
+        return Math.max(periodStart, saved.optLong("quotaResetAt"));
+    }
+
     synchronized JSONObject library() {
         if (library != null) return library;
         try {
@@ -93,10 +106,16 @@ final class GateController {
 
     synchronized String foreground(long now) { return usage.foreground(now); }
 
-    synchronized String takeWarning() {
-        String warning = pendingWarning;
-        pendingWarning = null;
-        return warning;
+    static final class Hint {
+        final String summary;
+        final JSObject scene;
+        Hint(String summary, JSObject scene) { this.summary = summary; this.scene = scene; }
+    }
+
+    synchronized Hint takeHint() {
+        Hint hint = pendingHint;
+        pendingHint = null;
+        return hint;
     }
 
     private boolean serviceEnabled() {
@@ -125,7 +144,8 @@ final class GateController {
         PowerManager power = context.getSystemService(PowerManager.class);
         Object batteryOptimizationExempt = power == null ? JSONObject.NULL :
             power.isIgnoringBatteryOptimizations(context.getPackageName());
-        GateUsage.Ledger ledger = haveUsage ? usage.read(window == null ? localTime(now, 0, 0) : window.optLong("start"), now) : null;
+        long usageStart = quotaStart(saved, window == null ? localTime(now, 0, 0) : window.optLong("start"));
+        GateUsage.Ledger ledger = haveUsage ? usage.read(usageStart, now) : null;
         boolean available = haveUsage && enabled && connected && ledger != null;
         if (available && !prefs.getBoolean("everReady", false)) prefs.edit().putBoolean("everReady", true).apply();
         String health = available ? "ready" : prefs.getBoolean("everReady", false) || enabled ? "interrupted" : haveUsage ? "stats" : "setup";
@@ -139,6 +159,7 @@ final class GateController {
         for (JSONObject lock : liveLocks(saved, now)) locks.put(lock);
         return new JSObject().put("health", health).put("usageAccess", haveUsage).put("serviceEnabled", enabled)
             .put("serviceConnected", connected).put("batteryOptimizationExempt", batteryOptimizationExempt)
+            .put("quotaResetAt", nullable(saved.opt("quotaResetAt")))
             .put("config", config).put("apps", listed)
             .put("focus", nullable(saved.optJSONObject("focus"))).put("temporary", nullable(temporary))
             .put("scheduled", nullable(scheduled)).put("locks", locks)
@@ -204,7 +225,7 @@ final class GateController {
             JSONObject config = saved.optJSONObject("config");
             JSONObject quotaWindow = schedule(config.optJSONObject("schedule"), now);
             if (quotaWindow == null) quotaWindow = active(saved.optJSONObject("temporary"), now);
-            GateUsage.Ledger ledger = quotaWindow == null ? null : usage.read(quotaWindow.optLong("start"), now);
+            GateUsage.Ledger ledger = quotaWindow == null ? null : usage.read(quotaStart(saved, quotaWindow.optLong("start")), now);
             List<GateApps.Entry> candidates = new ArrayList<>();
             if (active(saved.optJSONObject("focus"), now) == null) {
                 List<JSONObject> locks = liveLocks(saved, now);
@@ -266,23 +287,34 @@ final class GateController {
         JSONObject window = schedule(config.optJSONObject("schedule"), now);
         if (window == null) window = active(saved.optJSONObject("temporary"), now);
         if (window == null) return null;
-        long start = window.optLong("start");
+        long start = quotaStart(saved, window.optLong("start"));
         GateUsage.Ledger ledger = usage.read(start, now);
         if (ledger == null) return null;
         long used = ledger.used(appId, now);
         long remaining = quota * MINUTE - used;
         if (remaining > 0) {
-            if (remaining <= 5 * MINUTE && !Long.valueOf(start).equals(warnedWindow.get(appId))) {
-                warnedWindow.put(appId, start);
-                lastEventAt = now;
-                pendingWarning = app.name + " · 配额剩余 " + clock(remaining);
-                lastEvent = event("gate.warning", "warning:" + start + ":" + appId, role, new JSObject()
-                    .put("app", app.name).put("remaining", clock(remaining)).put("quota", duration(quota * MINUTE)));
+            if (remaining <= 5 * MINUTE) {
+                if (!Long.valueOf(start).equals(warnedWindow.put(appId, start))) {
+                    hint("gate.warning", "warning:" + start + ":" + appId, role, app, quota, remaining, now);
+                }
+            } else {
+                String released = "firstRelease:" + appId;
+                if (prefs.getLong(released, 0L) != start && prefs.edit().putLong(released, start).commit()) {
+                    hint("gate.app_first_release", "release:" + start + ":" + appId, role, app, quota, remaining, now);
+                }
             }
             return null;
         }
         return block("gate.blocked", "quota:" + start + ":" + appId, role, app, "本时段配额用完", window.optLong("end"), now,
             new JSObject().put("app", app.name).put("quota", duration(quota * MINUTE)).put("used", duration(used)));
+    }
+
+    private void hint(String key, String id, String role, GateApps.Entry app, int quota, long remaining, long now) {
+        String left = clock(remaining);
+        lastEventAt = now;
+        lastEvent = event(key, id, role, new JSObject()
+            .put("app", app.name).put("remaining", left).put("quota", duration(quota * MINUTE)));
+        pendingHint = new Hint(app.name + " · 配额剩余 " + left, lastEvent);
     }
 
     private Block block(String key, String id, String role, GateApps.Entry app, String reason, long end, long now, JSObject variables) {

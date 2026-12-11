@@ -4,7 +4,7 @@ Windows 和 Android 共用 React、TypeScript 与 Vite 界面及同一套回合�
 
 终端提供「门禁」「戒烟」「别墅」三个入口。Android 经用户授权后可统计并拦截指定娱乐应用。Web 与 Windows 可预览门禁和戒烟演出，并运行原有离线别墅游戏。
 
-本地演出包见 [角色包写作与校验](docs/terminal-dialogue.md)。原生状态、权限和升级验证见 [Android 接入说明](docs/terminal-android.md)。
+APK 默认收录没药、零陵香和茴香的演出，安装后即可使用。可在「角色包」里预览剧情或应用自己的 JSON。参见 [角色包写作与校验](docs/terminal-dialogue.md)和 [Android 接入说明](docs/terminal-android.md)。
 
 ![白榆温特家别墅的门厅](public/assets/art/cg_cover_villa.png)
 

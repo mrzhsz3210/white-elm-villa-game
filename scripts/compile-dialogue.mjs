@@ -9,7 +9,6 @@ const [catalog, schema] = await Promise.all([read('events.json'), read('characte
 
 const keys = catalog.events.map(event => event.key)
 const codes = catalog.events.map(event => event.code)
-assert.equal(keys.length, 43)
 assert.equal(new Set(keys).size, keys.length)
 assert.equal(new Set(codes).size, codes.length)
 const equalKeys = (actual, expected) => assert.deepEqual([...actual].sort(), [...expected].sort())

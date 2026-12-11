@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   COLLECTIBLES, CRATES, CRATE_IDS, FLOOR_NAMES, ROOM_IDS, ROOMS, WINDOWS, itemDetail,
   type BagItem, type CollectibleId, type CrateId, type Floor,
@@ -8,6 +8,7 @@ import {
 } from './game/model.ts'
 import { previewPlan } from './game/player.ts'
 import { runTurn, surrender } from './game/turn.ts'
+import { ENDS } from './game/mechanics.ts'
 import { readLocal, saveLocally } from './game/saves.ts'
 import {
   MODE_NAMES, SPAWN_NAMES, adjacentDoorOptions, bagOptions, branchOption, crateOptions, exits, needsBagChoice,
@@ -47,7 +48,7 @@ function restoreReading(): Reading {
   catch { return 'immersive' }
 }
 
-export default function App({ active = true }: { active?: boolean }) {
+export default function App({ active = true, onEnding }: { active?: boolean; onEnding?: (gameId: string, title: string) => void }) {
   const [initial] = useState(localGame)
   const [state, setState] = useState<GameState | null>(initial.state)
   const [screen, setScreen] = useState<Screen>('home')
@@ -69,6 +70,15 @@ export default function App({ active = true }: { active?: boolean }) {
   const [endingTab, setEndingTab] = useState<'result' | 'truth' | 'photo' | 'intense' | 'later'>('result')
   const [crate, setCrate] = useState<CrateId>('没1')
   const index = useMemo(() => indexStory(story), [story])
+  const announcedEnding = useRef<string | undefined>(undefined)
+  const ending = state?.ending
+  const gameId = state?.gameId
+
+  useEffect(() => {
+    if (!active || screen !== 'play' || !ending || !gameId || !onEnding || announcedEnding.current === gameId) return
+    announcedEnding.current = gameId
+    onEnding(gameId, ending.photo ? '闪光灯下的留影' : ENDS[ending.id].title)
+  }, [active, screen, ending, gameId, onEnding])
 
   useEffect(() => {
     if (!active) return

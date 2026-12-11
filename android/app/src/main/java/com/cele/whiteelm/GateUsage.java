@@ -64,6 +64,7 @@ final class GateUsage {
 
     Ledger read(long start, long now) {
         if (!permitted()) { cache = null; return null; }
+        if (now <= start) return new Ledger(start);
         if (cache != null && fetchedFrom == start && now >= fetchedAt && now - fetchedAt < 2_000L) return cache;
         Ledger result = scan(start, now);
         fetchedFrom = start;

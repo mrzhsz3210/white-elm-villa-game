@@ -72,6 +72,16 @@
       "speakerRule": "使用事件触发时的值班者。"
     },
     {
+      "code": "D05",
+      "key": "villa.return_ending",
+      "label": "别墅结局后返回终端",
+      "part": "standalone",
+      "speakers": ["myrrh", "tonka", "fennel"],
+      "trigger": "查看本局结算后，第一次从别墅切回门禁或戒烟。",
+      "variables": ["address", "ending"],
+      "speakerRule": "使用返回终端时的值班者。"
+    },
+    {
       "code": "G01",
       "key": "gate.schedule_start",
       "label": "排班时段开始",
@@ -268,6 +278,46 @@
         "scope",
         "duration"
       ],
+      "speakerRule": "使用事件触发时的值班者。"
+    },
+    {
+      "code": "G12",
+      "key": "gate.app_first_release",
+      "label": "受控 App 本轮首次放行",
+      "part": "standalone",
+      "speakers": ["myrrh", "tonka", "fennel"],
+      "trigger": "本轮配额内第一次放行该 App，且可用时间仍多于五分钟。",
+      "variables": ["address", "app", "remaining"],
+      "speakerRule": "使用事件触发时的值班者。"
+    },
+    {
+      "code": "G13",
+      "key": "gate.quota_reset",
+      "label": "配额用量归零",
+      "part": "standalone",
+      "speakers": ["myrrh", "tonka", "fennel"],
+      "trigger": "白榆成功保存新的配额计量起点。",
+      "variables": ["address", "app"],
+      "speakerRule": "使用事件触发时的值班者。"
+    },
+    {
+      "code": "G14",
+      "key": "gate.config_saved",
+      "label": "受控 App 配额保存",
+      "part": "standalone",
+      "speakers": ["myrrh", "tonka", "fennel"],
+      "trigger": "成功新增受控 App 或保存新的配额。",
+      "variables": ["address", "app", "quota"],
+      "speakerRule": "使用事件触发时的值班者。"
+    },
+    {
+      "code": "G15",
+      "key": "gate.service_restored",
+      "label": "门禁恢复连接",
+      "part": "standalone",
+      "speakers": ["myrrh", "tonka", "fennel"],
+      "trigger": "外部拦截从中断状态恢复到就绪。",
+      "variables": ["address"],
       "speakerRule": "使用事件触发时的值班者。"
     },
     {
