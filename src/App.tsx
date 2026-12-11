@@ -24,7 +24,7 @@ import { GameAudio, readSoundSetting, saveSoundSetting } from './audio.ts'
 import { effectsFor, heartbeatFor } from './audio-cues.ts'
 
 type Screen = 'home' | 'select' | 'opening' | 'play'
-type Dialog = { kind: 'map' | 'room' | 'save' | 'pause' | 'review' }
+type Dialog = { kind: 'map' | 'room' | 'save' | 'pause' | 'review' | 'tutorial' }
   | { kind: 'crates'; next?: string }
   | { kind: 'item'; id: BagItem }
   | { kind: 'loot'; id: CollectibleId }
@@ -66,7 +66,7 @@ export default function App() {
   const [openingNext, setOpeningNext] = useState<string>()
   const [nextEntry, setNextEntry] = useState<string>()
   const [preferredEntry, setPreferredEntry] = useState<string>()
-  const [endingTab, setEndingTab] = useState<'result' | 'truth' | 'photo'>('result')
+  const [endingTab, setEndingTab] = useState<'result' | 'truth' | 'photo' | 'intense' | 'later'>('result')
   const [crate, setCrate] = useState<CrateId>('没1')
   const index = useMemo(() => indexStory(story), [story])
 
@@ -98,7 +98,7 @@ export default function App() {
     }
   }, [audio])
 
-  const frozen = dialog?.kind === 'pause' || dialog?.kind === 'save'
+  const frozen = dialog?.kind === 'pause' || dialog?.kind === 'save' || dialog?.kind === 'tutorial'
   useEffect(() => {
     audio.setPulse(state && screen === 'play' && !state.ending && !frozen ? heartbeatFor(state) : null)
     if (frozen || screen === 'home') audio.stopTurn()
@@ -290,10 +290,19 @@ export default function App() {
         <button className="button" onClick={close}>返回</button>
       </div>
     </Modal>
+    if (dialog.kind === 'tutorial') return <Modal title="游戏教程" onClose={close}>
+      <ol className="tutorial-steps">
+        <li><strong>选一个目标</strong><p>黎明破局要撑过 20 轮，或集齐六件收集品后从正门脱身。无尽黑夜则尽量活得更久。</p></li>
+        <li><strong>先看地图，再行动</strong><p>在地图上查看相邻房间。战术预演每轮可排两个主动作和一个微动作，其中移动最多一次，确认后推进十秒。极简直出点选即结算。</p></li>
+        <li><strong>看边缘提示</strong><p>紫色表示猎手动静接近，红色表示刚损失理智或理智偏低，玫粉色表示茴香的炽热锁定。锁定到三层就会被抓住。</p></li>
+        <li><strong>第一次可以这样走</strong><p>选「卧室惊醒」，点「调查东墙细缝」再确认执行。看到危险时，可以尝试躲进衣柜或翻窗换楼层。</p></li>
+      </ol>
+    </Modal>
     if (!state || !preview) return null
     if (dialog.kind === 'pause') return <Modal title="对局暂停" onClose={close}>
       <div className="choice-list pause-list">
         <button className="choice-row" onClick={close}>继续行动<Icon name="arrow"/></button>
+        <button className="choice-row" onClick={() => setDialog({ kind: 'tutorial' })}>游戏教程<Icon name="map"/></button>
         <button className="choice-row" data-sound-switch onClick={toggleSound} aria-label="音效" aria-pressed={soundOn}>
           <span>音效<small>{soundOn ? '已开启' : '已关闭'}</small></span><Icon name={soundOn ? 'volume' : 'mute'}/>
         </button>
@@ -394,6 +403,7 @@ export default function App() {
         <button className="button primary" disabled={!story && !storyFault} onClick={() => setScreen('select')}>
           {!story && !storyFault ? '正在读取剧情' : '开始追逐'}<Icon name="arrow"/>
         </button>
+        <button className="button" onClick={() => setDialog({ kind: 'tutorial' })}>游戏教程<Icon name="map"/></button>
         {state && <button className="button" onClick={resume}>{state.ending ? '查看上局结算' : '继续上局'}<small>{state.completed} 轮</small></button>}
         <div className="home-utilities">
           <button className="button quiet" onClick={() => setDialog({ kind: 'save' })}>导入存档</button>
@@ -444,15 +454,17 @@ export default function App() {
     view = <EndingScreen state={state} index={index} mode={reading} tab={endingTab} onTab={setEndingTab}
       onMenu={toMenu} onSave={() => setDialog({ kind: 'save' })}/>
   } else if (state && preview) {
-    const danger = state.aura >= 2 || state.sanity <= 30 ? 'deep' : state.aura >= 1 || state.sanity <= 50 ? 'light' : ''
     const shadow = state.completed > 0 && state.shadowTurn === state.completed
     const impact = state.events.some(event => event.turn === state.completed && event.id === 'sanity.lost' && Number(event.facts.amount) > 0)
     const turn = state.completed + 1
     const radar = exits(preview)
     const lastSignal = state.signals[0]
     view = <div className="game-shell">
-      <div className={`vignette ${danger}`}/>
-      {impact && <div key={state.completed} className="vignette impact"/>}
+      {Boolean(state.watch || state.sightings.length || state.events.some(event =>
+        event.turn === state.completed && event.id === 'sound.heel_heard' && event.visibility === 'player')) &&
+        <div className="vignette threat-near" aria-hidden="true"/>}
+      {(impact || state.sanity <= 50) && <div className={`vignette threat-sanity ${state.sanity <= 30 ? 'urgent' : ''}`} aria-hidden="true"/>}
+      {state.aura > 0 && <div className={`vignette threat-aura ${state.aura >= 2 ? 'urgent' : ''}`} aria-hidden="true"/>}
       {shadow && <div className="vignette shadow"/>}
       <header className="game-header">
         <div className="game-top">
@@ -460,7 +472,10 @@ export default function App() {
           <div className="turn-info"><strong>第 {turn} 轮{state.mode === 'dawn' ? ` / ${TURNS_TO_DAWN}` : ''}</strong><span>已存活 {timeLabel(state.completed * TURN_SECONDS)}</span></div>
           <div className="top-actions">
             <button className="button small map-toggle" aria-label="展开平面图" onClick={() => setDialog({ kind: 'map' })}><Icon name="map" size={16}/>地图</button>
-            <button className="button small" onClick={toggleReading} aria-label="切换沉浸或简洁">{reading === 'immersive' ? '沉浸' : '简洁'}</button>
+            <button className="button small reading-switch" onClick={toggleReading}>
+              <span>当前：{reading === 'immersive' ? '沉浸模式' : '对话模式'}</span>
+              <strong>切换到{reading === 'immersive' ? '对话模式' : '沉浸模式'}</strong>
+            </button>
             <button className="icon-button" aria-label="暂停" onClick={() => setDialog({ kind: 'pause' })}><Icon name="more"/></button>
           </div>
         </div>

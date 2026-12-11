@@ -91,6 +91,8 @@ export function matchStory(index: StoryIndex, event: GameEvent, audience: 'playe
     if (audience === 'truth' && event.visibility === 'player' && entry.visibility === 'player') return false
     if (entry.kind === 'ending' && (!ending || entry.ending_id !== ending)) return false
     if (id === 'scene.fennel.aura' && event.facts.covered === false) return false
+    if (event.id === 'player.moved' && /^scene\.(cross|ambient)\./.test(id) &&
+        id !== `scene.${event.facts.narrative_scene}`) return false
     return satisfies(event.facts, entry.trigger.match)
   }).map(ref => ({ ...ref, event }))
 }
@@ -117,7 +119,8 @@ export function storyText(match: Match, reading: Reading) {
   const matching = Object.entries(variants).filter(([key]) => variantFits(match, key))
   const index = variantIndex(match)
   const named = (mode: Reading) => {
-    const pool = matching.filter(([key]) => key.startsWith(`${mode}_`))
+    const pool = matching.filter(([key]) => key.startsWith(`${mode}_`) ||
+      (mode === 'immersive' && /^(?:long_)?v\d+$/.test(key)))
     return matching.find(([key]) => key === mode)?.[1] ?? (pool.length ? pool[index % pool.length][1] : undefined)
   }
   const immersive = named('immersive')

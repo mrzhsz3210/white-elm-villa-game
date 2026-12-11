@@ -101,7 +101,7 @@ export function TitleLogo() {
   return <><img src={EMBLEM} alt="" className="cover-mark"/><h1 className="cover-title">白榆温特家<span>别墅</span></h1></>
 }
 
-type ReplayTab = 'result' | 'truth' | 'photo'
+type ReplayTab = 'result' | 'truth' | 'photo' | 'intense' | 'later'
 export function EndingScreen({ state, index, mode, tab, onTab, onMenu, onSave }: {
   state: GameState
   index: StoryIndex
@@ -116,11 +116,19 @@ export function EndingScreen({ state, index, mode, tab, onTab, onMenu, onSave }:
   const title = ending.photo && tab !== 'truth' ? '闪光灯下的留影' : outcome.title
   const revealed = tab === 'truth'
   const picture = tab === 'photo' ? PRESENTATION_MAP['egg.crossdress.photo'].cg_img : ENDING_ART[ending.id].cg_img
-  const closing = state.events.flatMap(event => matchStory(index, event, 'player', ending.id).filter(({ entry }) =>
-    tab === 'photo' ? event.id === 'egg.crossdress.photo' : entry.kind === 'ending' && event.id !== 'egg.crossdress.photo',
-  ))
+  const matches = state.events.flatMap(event => matchStory(index, event, 'player', ending.id))
+  const intense = 'ending.captured.intense'
+  const later = 'ending.longterm'
+  const closing = matches.filter(({ entry, id, event }) => {
+    if (tab === 'photo') return event.id === 'egg.crossdress.photo'
+    if (tab === 'intense') return id === intense
+    if (tab === 'later') return id === later
+    return entry.kind === 'ending' && event.id !== 'egg.crossdress.photo' && id !== intense && id !== later
+  })
+  const firstGathering = state.events.find(event => event.id === 'hunter.gathering')
   const truth = state.events.flatMap(event => {
     const entries = matchStory(index, event, 'truth', ending.id)
+      .filter(({ id }) => id !== 'scene.inter.hunter' || event === firstGathering)
     return event.visibility === 'postgame_or_author' || entries.length ? [{ event, entries }] : []
   })
   return <LobbyArt image={picture} className={`ending-screen ${outcome.success ? 'victory' : ''}`}>
@@ -131,6 +139,8 @@ export function EndingScreen({ state, index, mode, tab, onTab, onMenu, onSave }:
         <button className={tab === 'result' ? 'active' : ''} onClick={() => onTab('result')}>对局结算</button>
         <button className={revealed ? 'active' : ''} onClick={() => onTab('truth')}>真相复盘时间轴</button>
         {ending.photo && <button className={tab === 'photo' ? 'active' : ''} onClick={() => onTab('photo')}>留影</button>}
+        {matches.some(({ id }) => id === intense) && <button className={tab === 'intense' ? 'active' : ''} onClick={() => onTab('intense')}>另一版结局</button>}
+        {matches.some(({ id }) => id === later) && <button className={tab === 'later' ? 'active' : ''} onClick={() => onTab('later')}>后日谈</button>}
       </nav>
       {revealed ? <div className="truth-list">
         {truth.length === 0 && <p className="muted">本局没有触发隐藏视角。</p>}

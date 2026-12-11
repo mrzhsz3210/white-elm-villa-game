@@ -20,9 +20,20 @@ test('the bundled numbered openings play their exact immersion and concise text'
   for (const [id, opening] of triggers) {
     const [match] = matchStory(index, opening, 'player')
     assert.equal(match.id, id)
-    assert.equal(storyText(match, 'immersive').body, payload.entries[id].variants.immersive_v01)
+    const accepted = Object.entries(payload.entries[id].variants)
+      .filter(([key]) => key === 'immersive_v01' || /^v\d+$/.test(key)).map(([, text]) => text)
+    assert.ok(accepted.includes(storyText(match, 'immersive').body))
     assert.equal(storyText(match, 'concise').body, payload.entries[id].variants.concise_v01)
   }
+})
+
+test('new movement passages require their matching narrative scene', () => {
+  const moved = event('player.moved', { room_id: 'west', floor: '1F' }, 7)
+  assert.deepEqual(matchStory(index, moved, 'player'), [])
+  moved.facts.narrative_scene = 'cross.fennel.east.player.west'
+  const matches = matchStory(index, moved, 'player')
+  assert.deepEqual(matches.map(match => match.id), ['scene.cross.fennel.east.player.west'])
+  assert.ok(Object.values(matches[0].entry.variants).includes(storyText(matches[0], 'immersive').body))
 })
 
 test('hunter sighting and collectible text respects the actor and item kind', () => {
@@ -58,7 +69,9 @@ test('recovering from aura does not narrate onset, and every authored ending has
   for (const [id, entry] of endings) {
     const ending = entry.ending_id as EndingId
     const matches = matchStory(index, event('game.ended', { ending_id: ending, room_id: 'study' }, 9), 'player', ending)
-    assert.deepEqual(matches.map(match => match.id), [id])
-    assert.ok(Object.values(entry.variants).includes(storyText(matches[0], 'immersive').body))
+    const match = matches.find(candidate => candidate.id === id)
+    assert.ok(match)
+    assert.ok(matches.every(candidate => candidate.entry.ending_id === ending))
+    assert.ok(Object.values(entry.variants).includes(storyText(match, 'immersive').body))
   }
 })

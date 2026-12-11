@@ -308,10 +308,16 @@ svg { flex-shrink: 0; }
 .storage-note, .toast { position: fixed; bottom: 23px; left: 50%; transform: translateX(-50%); padding: 10px 14px; border-radius: 6px; border: 1px solid #a56b8a; background: #352033; max-width: 91vw; width: max-content; color: #ffe6f1; z-index: 80; font-size: 12px; }
 .storage-note { position: static; transform: none; margin-inline: auto; margin-bottom: 12px; }
 .vignette { pointer-events: none; position: fixed; inset: 0; z-index: 9; transition: box-shadow .4s; }
-.vignette.light { box-shadow: inset 0 0 74px #e675a545; }
-.vignette.deep { box-shadow: inset 0 0 93px #ed386a74; animation: heartbeat 2.6s ease-in-out infinite; }
+.vignette.threat-near { box-shadow: inset 19px 0 37px -19px #b180ff, inset -19px 0 37px -19px #b180ff; animation: edge-breathe 3s ease-in-out infinite; }
+.vignette.threat-sanity { box-shadow: inset 0 17px 34px -17px #e64050, inset 0 -17px 34px -17px #e64050; animation: edge-breathe 2.8s ease-in-out infinite; }
+.vignette.threat-aura { box-shadow: inset 0 0 45px 4px #ff438b90; animation: edge-breathe 2.65s ease-in-out infinite; }
+.vignette.urgent { animation-duration: 1.9s; }
 .vignette.shadow { box-shadow: inset 0 0 85px #3397ed67; }
-.vignette.impact { animation: impact .58s ease-out both; }
+.reading-switch { display: grid; text-align: left; min-width: max-content; }
+.reading-switch span { color: var(--muted); font-size: .9em; }
+.tutorial-steps { display: grid; gap: 1rem; padding-inline-start: 1.3rem; line-height: 1.6; }
+.tutorial-steps p { margin: .25rem 0 0; }
+.ending-tabs { flex-wrap: wrap; }
 .shake { animation: tremor .38s ease-out; }
 .ending-screen .lobby-content { width: min(730px,100%); }
 .ending-screen .lobby-image img { object-position: 65% center; }
@@ -335,7 +341,7 @@ svg { flex-shrink: 0; }
 @keyframes reveal { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes slide-in { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: none; } }
 @keyframes ripple { 50% { opacity: .38; } }
-@keyframes heartbeat { 50% { opacity: .57; } }
+@keyframes edge-breathe { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
 @keyframes tremor { 22%,62% { transform: translateX(2px); } 40%,78% { transform: translateX(-2px); } }
 @keyframes impact { from { box-shadow: inset 0 0 54px #ff426982; } to { box-shadow: inset 0 0 0 #ff426900; } }
 @media (max-width: 1070px) {
@@ -395,7 +401,11 @@ svg { flex-shrink: 0; }
   .home-actions { max-width: 226px; margin-top: 22px; gap: 8px; }
   .map-modal { width: 100vw; max-width: 100vw; max-height: 100vh; max-height: 100dvh; height: 100dvh; border-radius: 0; }
   .map-modal .modal-inner { min-height: 100%; border-radius: 0; padding-inline: 12px; }
-  .ending-screen .lobby-image img { object-position: 63% center; }
+  .ending-screen { display: block; }
+  .ending-screen .lobby-image { position: relative; display: grid; z-index: auto; height: auto; aspect-ratio: 16 / 9; }
+  .ending-screen .lobby-image img { object-fit: contain; object-position: center; }
+  .ending-screen .lobby-shade { display: none; }
+  .top-actions .reading-switch { height: auto; gap: 2px; }
   .ending-screen .lobby-content { padding-bottom: calc(30px + env(safe-area-inset-bottom,0)); }
 }
 @media (max-width: 366px) {
@@ -407,4 +417,5 @@ svg { flex-shrink: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001s !important; transition-duration: .001s !important; }
+  .vignette { animation: none !important; opacity: .72; }
 }

@@ -7,6 +7,27 @@ import { cloneGame, finish, loseSanity, noise, reaches, restore, RuleError, turn
 import { hunt, myrrhScent } from './hunters.ts'
 import { act, crateHasScent, previewPlan } from './player.ts'
 
+function labelMovementScene(s: GameState, covered: boolean) {
+  const movement = s.events.find(event => event.turn === turnNumber(s) && event.id === 'player.moved')
+  if (!movement) return
+  const { myrrh, fennel, tonka } = s.hunters
+  const upstairs = isRoom(myrrh.room) && ROOMS[myrrh.room].floor === '2F'
+  const east = fennel.room === '1F_东走廊'
+  const hall = tonka.room === '1F_门厅'
+  const floor = ROOMS[s.room].floor
+  const scenes = [
+    [upstairs && east && hall, 'cross.all.hunters.different'],
+    [myrrh.room === '2F_没药卧室' && s.room === '1F_门厅', 'cross.myrrh.bedroom.player.hall'],
+    [east && s.room === '1F_西走廊', 'cross.fennel.east.player.west'],
+    [hall && floor === '2F', 'cross.tonka.hall.player.upstairs'],
+    [myrrh.room === '2F_走廊' && floor === '1F', 'cross.myrrh.upstairs.player.down'],
+    [covered || s.sightings.some(sight => sight.hunter === 'fennel'), 'ambient.fennel.control'],
+    [s.watch || s.sightings.some(sight => sight.hunter === 'myrrh'), 'ambient.myrrh.control'],
+  ] as const
+  const scene = scenes.find(([fits]) => fits)
+  if (scene) movement.facts.narrative_scene = scene[1]
+}
+
 type Result = { ok: true; state: GameState } | { ok: false; message: string }
 
 function playerPhase(s: GameState, plan: Action[], ctx: TurnContext) {
@@ -87,6 +108,7 @@ export function runTurn(state: GameState, actions: Action[]): Result {
     next.traps = next.traps.filter(trap => !trap.through || trap.through >= t)
     for (const id of HUNTERS) next.hunters[id].trailSeen = next.hunters[id].trailSeen.filter(key => Number(key.split(':')[0]) + 1 >= t)
     const covered = hunt(next, ctx)
+    labelMovementScene(next, covered)
     exposurePhase(next, ctx, covered)
     if (!next.ending) environmentPhase(next, ctx, covered)
   }
