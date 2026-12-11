@@ -47,7 +47,7 @@ function restoreReading(): Reading {
   catch { return 'immersive' }
 }
 
-export default function App() {
+export default function App({ active = true }: { active?: boolean }) {
   const [initial] = useState(localGame)
   const [state, setState] = useState<GameState | null>(initial.state)
   const [screen, setScreen] = useState<Screen>('home')
@@ -71,11 +71,13 @@ export default function App() {
   const index = useMemo(() => indexStory(story), [story])
 
   useEffect(() => {
+    if (!active) return
     const interactive = (target: EventTarget | null) => target instanceof Element
       ? target.closest('button:not(:disabled), [role="button"], summary')
       : null
     const click = (event: MouseEvent) => {
       if (!event.isTrusted) return
+      if (event.target instanceof Element && event.target.closest('.terminal-navigation')) return
       const control = interactive(event.target)
       if (control && !control.hasAttribute('data-sound-switch')) audio.click()
       else audio.unlock()
@@ -96,13 +98,13 @@ export default function App() {
       document.removeEventListener('visibilitychange', visibility)
       audio.dispose()
     }
-  }, [audio])
+  }, [audio, active])
 
   const frozen = dialog?.kind === 'pause' || dialog?.kind === 'save' || dialog?.kind === 'tutorial'
   useEffect(() => {
-    audio.setPulse(state && screen === 'play' && !state.ending && !frozen ? heartbeatFor(state) : null)
-    if (frozen || screen === 'home') audio.stopTurn()
-  }, [audio, state, screen, frozen])
+    audio.setPulse(active && state && screen === 'play' && !state.ending && !frozen ? heartbeatFor(state) : null)
+    if (!active || frozen || screen === 'home') audio.stopTurn()
+  }, [audio, state, screen, frozen, active])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -245,6 +247,7 @@ export default function App() {
 
   const quick = state && preview && !state.ending ? quickActions(preview) : []
   useEffect(() => {
+    if (!active) return
     const keydown = (event: KeyboardEvent) => {
       if (screen !== 'play' || dialog || event.repeat || event.altKey || event.ctrlKey || event.metaKey ||
         (event.target instanceof HTMLElement && event.target.closest('textarea,input,select,button,[role="button"]'))) return
@@ -281,7 +284,7 @@ export default function App() {
   const authoredSpawns = Object.values(spawnContent?.entry.choices ?? {})
 
   function renderDialog() {
-    if (!dialog) return null
+    if (!active || !dialog) return null
     const close = () => setDialog(null)
     if (dialog.kind === 'save') return <Modal title="对局存档" onClose={close}><Snapshots game={state} onImport={acceptImport}/></Modal>
     if (dialog.kind === 'confirm') return <Modal title={dialog.title} onClose={close}>

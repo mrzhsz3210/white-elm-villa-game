@@ -1,0 +1,310 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "White Elm OS 角色包",
+  "type": "object",
+  "required": [
+    "version",
+    "role",
+    "name",
+    "address",
+    "traits",
+    "events"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "enum": [
+        1,
+        2
+      ]
+    },
+    "role": {
+      "enum": [
+        "myrrh",
+        "tonka",
+        "fennel"
+      ]
+    },
+    "name": {
+      "$ref": "#/definitions/metadata"
+    },
+    "address": {
+      "$ref": "#/definitions/metadata"
+    },
+    "traits": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "$ref": "#/definitions/metadata"
+      }
+    },
+    "dutyTitle": {
+      "$ref": "#/definitions/metadata"
+    },
+    "events": {
+      "type": "object"
+    },
+    "milestones": {
+      "type": "object"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "version": {
+            "const": 2
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "events": {
+            "type": "object",
+            "propertyNames": {
+              "enum": [
+                "idle",
+                "duty.selected",
+                "gate.idle",
+                "quit.idle",
+                "gate.schedule_start",
+                "gate.schedule_end",
+                "gate.manual_start",
+                "gate.manual_end",
+                "gate.warning",
+                "gate.blocked",
+                "gate.focus_start",
+                "gate.focus_active",
+                "gate.focus_blocked",
+                "gate.focus_blocked_villa",
+                "gate.focus_end",
+                "quit.start",
+                "smoke.first",
+                "smoke.interval_active",
+                "smoke.interval_met",
+                "quit.lapse",
+                "smoke.early",
+                "smoke.early_again",
+                "smoke.draw_locked",
+                "smoke.draw_empty",
+                "smoke.draw_failed",
+                "smoke.lock_blocked",
+                "smoke.lock_end",
+                "craving.ready",
+                "craving.start",
+                "craving.tick_25",
+                "craving.tick_50",
+                "craving.tick_75",
+                "craving.tick",
+                "craving.win",
+                "craving.stop",
+                "quit.lapse_during_craving",
+                "quit.milestone"
+              ]
+            },
+            "additionalProperties": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 100,
+              "items": {
+                "$ref": "#/definitions/variant"
+              }
+            }
+          },
+          "milestones": {
+            "type": "object",
+            "propertyNames": {
+              "enum": [
+                "day_1",
+                "day_3",
+                "day_7",
+                "day_14",
+                "day_30",
+                "day_90"
+              ]
+            },
+            "additionalProperties": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 100,
+              "items": {
+                "$ref": "#/definitions/variant"
+              }
+            }
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "events": {
+            "type": "object",
+            "propertyNames": {
+              "enum": [
+                "idle",
+                "duty.selected",
+                "gate.idle",
+                "quit.idle",
+                "gate.schedule_start",
+                "gate.schedule_end",
+                "gate.manual_start",
+                "gate.manual_end",
+                "gate.warning",
+                "gate.blocked",
+                "gate.focus_start",
+                "gate.focus_active",
+                "gate.focus_blocked",
+                "gate.focus_blocked_villa",
+                "gate.focus_end",
+                "quit.start",
+                "smoke.first",
+                "smoke.interval_active",
+                "smoke.interval_met",
+                "quit.lapse",
+                "smoke.early",
+                "smoke.early_again",
+                "smoke.draw_locked",
+                "smoke.draw_empty",
+                "smoke.draw_failed",
+                "smoke.lock_blocked",
+                "smoke.lock_end",
+                "craving.ready",
+                "craving.start",
+                "craving.tick_25",
+                "craving.tick_50",
+                "craving.tick_75",
+                "craving.tick",
+                "craving.win",
+                "craving.stop",
+                "quit.lapse_during_craving",
+                "quit.milestone"
+              ]
+            },
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "$ref": "#/definitions/text"
+                },
+                {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 100,
+                  "items": {
+                    "$ref": "#/definitions/text"
+                  }
+                }
+              ]
+            }
+          },
+          "milestones": {
+            "type": "object",
+            "propertyNames": {
+              "enum": [
+                "day_1",
+                "day_3",
+                "day_7",
+                "day_14",
+                "day_30",
+                "day_90"
+              ]
+            },
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "$ref": "#/definitions/text"
+                },
+                {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 100,
+                  "items": {
+                    "$ref": "#/definitions/text"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  ],
+  "definitions": {
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000,
+      "pattern": "\\S"
+    },
+    "metadata": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "pattern": "\\S"
+    },
+    "reaction": {
+      "type": "object",
+      "required": [
+        "role"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "role": {
+          "enum": [
+            "myrrh",
+            "tonka",
+            "fennel"
+          ]
+        },
+        "action": {
+          "$ref": "#/definitions/text"
+        },
+        "line": {
+          "$ref": "#/definitions/text"
+        }
+      },
+      "anyOf": [
+        {
+          "required": [
+            "action"
+          ]
+        },
+        {
+          "required": [
+            "line"
+          ]
+        }
+      ]
+    },
+    "variant": {
+      "type": "object",
+      "required": [
+        "id",
+        "action",
+        "line"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^V(?:0[1-9]|[1-9][0-9]+)$",
+          "maxLength": 12
+        },
+        "action": {
+          "$ref": "#/definitions/text"
+        },
+        "line": {
+          "$ref": "#/definitions/text"
+        },
+        "reactions": {
+          "type": "array",
+          "maxItems": 8,
+          "items": {
+            "$ref": "#/definitions/reaction"
+          }
+        },
+        "afterAction": {
+          "$ref": "#/definitions/text"
+        }
+      }
+    }
+  }
+}

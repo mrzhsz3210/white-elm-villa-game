@@ -1,6 +1,10 @@
-# 白榆温特家别墅 · 离线游戏
+# 白榆深夜终端
 
 Windows 和 Android 共用 React、TypeScript 与 Vite 界面及同一套回合引擎。应用运行时从内置资源读取剧情和图片，存档保存在本机。Windows 便携程序使用 Electron，Android 使用 Capacitor 与系统 WebView。
+
+终端提供「门禁」「戒烟」「别墅」三个入口。Android 经用户授权后可统计并拦截指定娱乐应用。Web 与 Windows 可预览门禁和戒烟演出，并运行原有离线别墅游戏。
+
+本地演出包见 [角色包写作与校验](docs/terminal-dialogue.md)。原生状态、权限和升级验证见 [Android 接入说明](docs/terminal-android.md)。
 
 ![白榆温特家别墅的门厅](public/assets/art/cg_cover_villa.png)
 
@@ -47,7 +51,7 @@ Set-Location android
 .\gradlew.bat :app:assembleDebug
 ```
 
-修改开发用界面时，可运行 `npm run story:compile` 后再运行 `npm run dev`。浏览器验证脚本使用本机 Chromium 或 Edge。先以 `npm run preview -- --port 4182` 启动预览，再运行 `node scripts/smoke.mjs`。使用 Edge 时将 `WHITE_ELM_BROWSER` 设为 `msedge`。
+用 `npm run dev` 启动开发界面。浏览器验证脚本使用 Playwright Chromium 或本机 Edge。先以 `npm run preview -- --port 4182` 启动预览，再运行 `node scripts/smoke.mjs`、`node scripts/smoke-audio.mjs` 和 `node scripts/smoke-terminal.mjs`。使用 Edge 时将 `WHITE_ELM_BROWSER` 设为 `msedge`。
 
 ## 代码与数据
 

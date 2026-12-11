@@ -1,0 +1,42 @@
+{
+  "version": 2,
+  "role": "fennel",
+  "name": "茴香",
+  "address": "你",
+  "traits": [],
+  "dutyTitle": "深夜值班",
+  "events": {
+    "idle": [
+      {
+        "id": "V01",
+        "action": "茴香查看终端。",
+        "line": "{address}，现在由我值班。"
+      }
+    ],
+    "duty.selected": [
+      { "id": "V01", "action": "茴香接过值班簿。", "line": "{address}，现在由我值班。" }
+    ],
+    "craving.start": [
+      {
+        "id": "V01",
+        "action": "茴香放下手中的表。",
+        "line": "倒计时 {duration}，现在开始。"
+      }
+    ],
+    "craving.tick_50": [
+      {
+        "id": "V01",
+        "action": "茴香看向进度环。",
+        "line": "已过半程，还剩 {remaining}。"
+      }
+    ],
+    "craving.win": [
+      {
+        "id": "V01",
+        "action": "茴香记下一次胜场。",
+        "line": "时间到了，这一轮已完成。"
+      }
+    ]
+  },
+  "milestones": {}
+}

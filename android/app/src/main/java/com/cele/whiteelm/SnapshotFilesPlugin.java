@@ -28,7 +28,7 @@ public class SnapshotFilesPlugin extends Plugin {
         }
         Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT)
             .addCategory(Intent.CATEGORY_OPENABLE)
-            .setType("text/plain")
+            .setType(call.getString("mime", "text/plain"))
             .putExtra(Intent.EXTRA_TITLE, call.getString("name", "WhiteElm-snapshot.txt"));
         startActivityForResult(call, intent, "writeSelected");
     }

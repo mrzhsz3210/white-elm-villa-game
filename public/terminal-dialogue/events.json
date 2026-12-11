@@ -1,0 +1,801 @@
+{
+  "version": 1,
+  "roles": [
+    "myrrh",
+    "tonka",
+    "fennel"
+  ],
+  "events": [
+    {
+      "code": "D01",
+      "key": "idle",
+      "label": "终端待机",
+      "part": "standalone",
+      "speakers": [
+        "myrrh",
+        "tonka",
+        "fennel"
+      ],
+      "trigger": "终端待机。没有更具体的事件，值班栏可见。",
+      "variables": [
+        "address"
+      ],
+      "speakerRule": "使用事件触发时的值班者。"
+    },
+    {
+      "code": "D02",
+      "key": "duty.selected",
+      "label": "用户主动换班",
+      "part": "standalone",
+      "speakers": [
+        "myrrh",
+        "tonka",
+        "fennel"
+      ],
+      "trigger": "用户主动换班。用户在选择器换人，由新值班者发言。",
+      "variables": [
+        "address"
+      ],
+      "speakerRule": "使用事件触发时的值班者。"
+    },
+    {
+      "code": "D03",
+      "key": "gate.idle",
+      "label": "门禁页日常巡查",
+      "part": "standalone",
+      "speakers": [
+        "myrrh",
+        "tonka",
+        "fennel"
+      ],
+      "trigger": "门禁页日常巡查。没有警告或遮挡，用户查看多个应用的状态。",
+      "variables": [
+        "address"
+      ],
+      "speakerRule": "使用事件触发时的值班者。"
+    },
+    {
+      "code": "D04",
+      "key": "quit.idle",
+      "label": "戒烟页日常陪伴",
+      "part": "standalone",
+      "speakers": [
+        "myrrh",
+        "tonka",
+        "fennel"
+      ],
+      "trigger": "戒烟页日常陪伴。有连续未抽烟起点，当前没有烟瘾急救。",
+      "variables": [
+        "address",
+        "streak"
+      ],
+      "speakerRule": "使用事件触发时的值班者。"
+    },
+    {
+      "code": "G01",
+      "key": "gate.schedule_start",
+      "label": "排班时段开始",
+      "part": "standalone",
+      "speakers": [
+        "myrrh",
+        "tonka",
+        "fennel"
+      ],
+      "trigger": "排班时段开始。普通配额管控刚进入生效时段。",
+      "variables": [
+        "address",
+        "endsAt"
+      ],
+      "speakerRule": "使用事件触发时的值班者。"
+    },
+    {
+      "code": "G02",
+      "key": "gate.schedule_end",
+      "label": "排班时段结束",
+      "part": "standalone",
+      "speakers": [
+        "myrrh",
+        "tonka",
+        "fennel"
+      ],
+      "trigger": "排班时段结束。普通排班结束，当前页面可见。",
+      "variables": [
+        "address"
+      ],
+      "speakerRule": "使用事件触发时的值班者。"
+    },
+    {
+      "code": "G03",
+      "key": "gate.manual_start",
+      "label": "手动临时管控开启",
+      "part": "standalone",
+      "speakers": [
+        "myrrh",
+        "tonka",
+        "fennel"
+      ],
+      "trigger": "手动临时管控开启。用户主动启用了按个人配额执行的临时管控。",
+      "variables": [
+        "address"
+      ],
+      "speakerRule": "使用事件触发时的值班者。"
+    },
+    {
+      "code": "G04",
+      "key": "gate.manual_end",
+      "label": "手动临时管控结束",
+      "part": "standalone",
+      "speakers": [
+        "myrrh",
+        "tonka",
+        "fennel"
+      ],
+      "trigger": "手动临时管控结束。普通临时管控结束。",
+      "variables": [
+        "address"
+      ],
+      "speakerRule": "使用事件触发时的值班者。"
+    },
+    {
+      "code": "G05",
+      "key": "gate.warning",
+      "label": "单款配额预警",
+      "part": "standalone",
+      "speakers": [
+        "myrrh",
+        "tonka",
+        "fennel"
+      ],
+      "trigger": "单款配额预警。一款前台 App 的剩余用量跨过提醒线。",
+      "variables": [
+        "address",
+        "app",
+        "remaining",
+        "quota"
+      ],
+      "speakerRule": "使用事件触发时的值班者。"
+    },
+    {
+      "code": "G06",
+      "key": "gate.blocked",
+      "label": "单款配额耗尽",
+      "part": "standalone",
+      "speakers": [
+        "myrrh",
+        "tonka",
+        "fennel"
+      ],
+      "trigger": "单款配额耗尽。某款 App 已用完自己的配额，打开或继续停留均可触发。",
+      "variables": [
+        "address",
+        "app",
+        "quota",
+        "used"
+      ],
+      "speakerRule": "使用事件触发时的值班者。"
+    },
+    {
+      "code": "G07",
+      "key": "gate.focus_start",
+      "label": "强制反锁开始",
+      "part": "standalone",
+      "speakers": [
+        "myrrh",
+        "tonka",
+        "fennel"
+      ],
+      "trigger": "强制反锁开始。手动强制反锁已成功建立。锁定范围可以是整类娱乐。",
+      "variables": [
+        "address",
+        "scope",
+        "duration",
+        "endsAt"
+      ],
+      "speakerRule": "使用事件触发时的值班者。"
+    },
+    {
+      "code": "G08",
+      "key": "gate.focus_active",
+      "label": "查看反锁倒数",
+      "part": "standalone",
+      "speakers": [
+        "myrrh",
+        "tonka",
+        "fennel"
+      ],
+      "trigger": "查看反锁倒数。用户进入终端查看仍在进行的反锁。",
+      "variables": [
+        "address",
+        "scope",
+        "remaining",
+        "endsAt"
+      ],
+      "speakerRule": "使用事件触发时的值班者。"
+    },
+    {
+      "code": "G09",
+      "key": "gate.focus_blocked",
+      "label": "反锁中打开外部娱乐 App",
+      "part": "standalone",
+      "speakers": [
+        "myrrh",
+        "tonka",
+        "fennel"
+      ],
+      "trigger": "反锁中打开外部娱乐 App。用户尝试进入手动锁范围中的外部应用，或目标正在前台。",
+      "variables": [
+        "address",
+        "app",
+        "scope",
+        "remaining",
+        "endsAt"
+      ],
+      "speakerRule": "使用事件触发时的值班者。"
+    },
+    {
+      "code": "G10",
+      "key": "gate.focus_blocked_villa",
+      "label": "反锁中打开内置别墅",
+      "part": "standalone",
+      "speakers": [
+        "myrrh",
+        "tonka",
+        "fennel"
+      ],
+      "trigger": "反锁中打开内置别墅。手动娱乐反锁挡住了别墅入口或进行中的对局。",
+      "variables": [
+        "address",
+        "app",
+        "scope",
+        "remaining",
+        "endsAt"
+      ],
+      "speakerRule": "使用事件触发时的值班者。"
+    },
+    {
+      "code": "G11",
+      "key": "gate.focus_end",
+      "label": "手动反锁自然到期",
+      "part": "standalone",
+      "speakers": [
+        "myrrh",
+        "tonka",
+        "fennel"
+      ],
+      "trigger": "手动反锁自然到期。本次手动反锁计时走完。",
+      "variables": [
+        "address",
+        "scope",
+        "duration"
+      ],
+      "speakerRule": "使用事件触发时的值班者。"
+    },
+    {
+      "code": "S01",
+      "key": "quit.start",
+      "label": "设置上一次吸烟时间",
+      "part": "standalone",
+      "speakers": [
+        "myrrh",
+        "tonka",
+        "fennel"
+      ],
+      "trigger": "设置上一次吸烟时间。用户首次填入历史起点以建立连续计时。",
+      "variables": [
+        "address"
+      ],
+      "speakerRule": "使用事件触发时的值班者。"
+    },
+    {
+      "code": "S02",
+      "key": "smoke.first",
+      "label": "首笔实际吸烟登记",
+      "part": "standalone",
+      "speakers": [
+        "myrrh",
+        "tonka",
+        "fennel"
+      ],
+      "trigger": "首笔实际吸烟登记。用户点「我抽烟了」，确实记录一支，此前没有可比较的上一支。",
+      "variables": [
+        "address",
+        "todayCount",
+        "nextEligibleAt"
+      ],
+      "speakerRule": "使用事件触发时的值班者。"
+    },
+    {
+      "code": "S03",
+      "key": "smoke.interval_active",
+      "label": "查看未满的间隔",
+      "part": "standalone",
+      "speakers": [
+        "myrrh",
+        "tonka",
+        "fennel"
+      ],
+      "trigger": "查看未满的间隔。用户回来看上一支后的间隔，还没有登记新烟。",
+      "variables": [
+        "address",
+        "remaining",
+        "nextEligibleAt"
+      ],
+      "speakerRule": "使用事件触发时的值班者。"
+    },
+    {
+      "code": "S04",
+      "key": "smoke.interval_met",
+      "label": "间隔到达 30 分钟",
+      "part": "standalone",
+      "speakers": [
+        "myrrh",
+        "tonka",
+        "fennel"
+      ],
+      "trigger": "间隔到达 30 分钟。当前正在看的倒数恰好走完。",
+      "variables": [
+        "address"
+      ],
+      "speakerRule": "使用事件触发时的值班者。"
+    },
+    {
+      "code": "S05",
+      "key": "quit.lapse",
+      "label": "达标后平时再登记一支",
+      "part": "standalone",
+      "speakers": [
+        "myrrh",
+        "tonka",
+        "fennel"
+      ],
+      "trigger": "达标后平时再登记一支。距上次已满 30 分钟，用户在急救以外实际登记。",
+      "variables": [
+        "address",
+        "gap",
+        "previousStreak",
+        "todayCount",
+        "nextEligibleAt"
+      ],
+      "speakerRule": "使用事件触发时的值班者。"
+    },
+    {
+      "code": "S06",
+      "key": "smoke.early",
+      "label": "提前登记 · 主段",
+      "part": "main",
+      "speakers": [
+        "myrrh",
+        "tonka",
+        "fennel"
+      ],
+      "trigger": "提前登记 · 主段。平时确实登记，距上一支不足 30 分钟。",
+      "variables": [
+        "address",
+        "gap",
+        "shortfall",
+        "todayCount",
+        "nextEligibleAt"
+      ],
+      "continuations": [
+        "smoke.draw_locked",
+        "smoke.draw_empty",
+        "smoke.draw_failed"
+      ],
+      "speakerRule": "使用事件触发时的值班者。"
+    },
+    {
+      "code": "S07",
+      "key": "smoke.early_again",
+      "label": "连续提前登记 · 主段",
+      "part": "main",
+      "speakers": [
+        "myrrh",
+        "tonka",
+        "fennel"
+      ],
+      "trigger": "连续提前登记 · 主段。本次和前一次相邻的两次间隔判定都属提前，前台没有急救。",
+      "variables": [
+        "address",
+        "gap",
+        "shortfall",
+        "todayCount",
+        "nextEligibleAt"
+      ],
+      "continuations": [
+        "smoke.draw_locked",
+        "smoke.draw_empty",
+        "smoke.draw_failed"
+      ],
+      "speakerRule": "使用事件触发时的值班者。"
+    },
+    {
+      "code": "S08",
+      "key": "smoke.draw_locked",
+      "label": "中签并成功锁定 · 结尾",
+      "part": "ending",
+      "speakers": [
+        "myrrh",
+        "tonka",
+        "fennel"
+      ],
+      "trigger": "中签并成功锁定 · 结尾。本次抽中一款外部娱乐 App，锁已生效。",
+      "variables": [
+        "address",
+        "drawApp",
+        "singleLockDuration",
+        "singleLockUntil"
+      ],
+      "speakerRule": "与触发登记的主段使用同一角色及差分编号。"
+    },
+    {
+      "code": "S09",
+      "key": "smoke.draw_empty",
+      "label": "没有可抽目标 · 结尾",
+      "part": "ending",
+      "speakers": [
+        "myrrh",
+        "tonka",
+        "fennel"
+      ],
+      "trigger": "没有可抽目标 · 结尾。登记有效，当时没有合格的外部娱乐 App。",
+      "variables": [
+        "address"
+      ],
+      "speakerRule": "与触发登记的主段使用同一角色及差分编号。"
+    },
+    {
+      "code": "S10",
+      "key": "smoke.draw_failed",
+      "label": "锁定执行中断 · 结尾",
+      "part": "ending",
+      "speakers": [
+        "myrrh",
+        "tonka",
+        "fennel"
+      ],
+      "trigger": "锁定执行中断 · 结尾。登记有效，终端未能成功施加这次单款锁。",
+      "variables": [
+        "address"
+      ],
+      "speakerRule": "与触发登记的主段使用同一角色及差分编号。"
+    },
+    {
+      "code": "S11",
+      "key": "smoke.lock_blocked",
+      "label": "再次打开抽中的 App",
+      "part": "standalone",
+      "speakers": [
+        "myrrh",
+        "tonka",
+        "fennel"
+      ],
+      "trigger": "再次打开抽中的 App。用户访问一款仍被本次抽签锁定的应用。",
+      "variables": [
+        "address",
+        "drawApp",
+        "singleLockRemaining",
+        "singleLockUntil"
+      ],
+      "speakerRule": "使用事件触发时的值班者。"
+    },
+    {
+      "code": "S12",
+      "key": "smoke.lock_end",
+      "label": "一款 App 的抽签锁到期",
+      "part": "standalone",
+      "speakers": [
+        "myrrh",
+        "tonka",
+        "fennel"
+      ],
+      "trigger": "一款 App 的抽签锁到期。这款 App 对应的 15 分钟锁到期。",
+      "variables": [
+        "address",
+        "drawApp",
+        "singleLockDuration"
+      ],
+      "speakerRule": "使用事件触发时的值班者。"
+    },
+    {
+      "code": "C01",
+      "key": "craving.ready",
+      "label": "急救待命",
+      "part": "standalone",
+      "speakers": [
+        "myrrh",
+        "tonka",
+        "fennel"
+      ],
+      "trigger": "急救待命。按钮可用，用户还没有开始倒数。",
+      "variables": [
+        "address",
+        "duration"
+      ],
+      "speakerRule": "使用事件触发时的值班者。"
+    },
+    {
+      "code": "C02",
+      "key": "craving.start",
+      "label": "我想抽烟了 · 急救开场",
+      "part": "standalone",
+      "speakers": [
+        "myrrh",
+        "tonka",
+        "fennel"
+      ],
+      "trigger": "我想抽烟了 · 急救开场。用户表达想抽，并开始默认 5 分钟或自定义的倒数。",
+      "variables": [
+        "address",
+        "duration"
+      ],
+      "speakerRule": "由本轮急救开始时的值班者发言。"
+    },
+    {
+      "code": "C03",
+      "key": "craving.tick_25",
+      "label": "急救中段第一棒",
+      "part": "standalone",
+      "speakers": [
+        "myrrh",
+        "tonka",
+        "fennel"
+      ],
+      "trigger": "急救中段第一棒。约走完四分之一，轮到本段说话人。",
+      "variables": [
+        "address",
+        "remaining",
+        "elapsed"
+      ],
+      "speakerRule": "急救中段按没药、茴香、零陵香顺序接力。保留所有角色的素材槽位。"
+    },
+    {
+      "code": "C04",
+      "key": "craving.tick_50",
+      "label": "急救中段第二棒",
+      "part": "standalone",
+      "speakers": [
+        "myrrh",
+        "tonka",
+        "fennel"
+      ],
+      "trigger": "急救中段第二棒。约走完一半，中段第二位接过发言。",
+      "variables": [
+        "address",
+        "remaining",
+        "elapsed"
+      ],
+      "speakerRule": "急救中段按没药、茴香、零陵香顺序接力。保留所有角色的素材槽位。"
+    },
+    {
+      "code": "C05",
+      "key": "craving.tick_75",
+      "label": "急救中段第三棒",
+      "part": "standalone",
+      "speakers": [
+        "myrrh",
+        "tonka",
+        "fennel"
+      ],
+      "trigger": "急救中段第三棒。约走完四分之三，第三位接近收尾。",
+      "variables": [
+        "address",
+        "remaining",
+        "elapsed"
+      ],
+      "speakerRule": "急救中段按没药、茴香、零陵香顺序接力。保留所有角色的素材槽位。"
+    },
+    {
+      "code": "C06",
+      "key": "craving.tick",
+      "label": "任一中段的通用备用",
+      "part": "standalone",
+      "speakers": [
+        "myrrh",
+        "tonka",
+        "fennel"
+      ],
+      "trigger": "任一中段的通用备用。当前阶段专属素材未提供时，仍由该阶段应发言的人说。",
+      "variables": [
+        "address",
+        "remaining"
+      ],
+      "speakerRule": "使用事件触发时的值班者。"
+    },
+    {
+      "code": "C07",
+      "key": "craving.win",
+      "label": "撑完整轮",
+      "part": "standalone",
+      "speakers": [
+        "myrrh",
+        "tonka",
+        "fennel"
+      ],
+      "trigger": "撑完整轮。倒数到点且期间没有登记吸烟，胜场记一次。",
+      "variables": [
+        "address",
+        "duration",
+        "wins"
+      ],
+      "speakerRule": "由本轮急救开始时的值班者发言。"
+    },
+    {
+      "code": "C08",
+      "key": "craving.stop",
+      "label": "主动提前结束，没有吸烟登记",
+      "part": "standalone",
+      "speakers": [
+        "myrrh",
+        "tonka",
+        "fennel"
+      ],
+      "trigger": "主动提前结束，没有吸烟登记。用户明确结束这次急救。息屏、接电话和切页会继续计时。",
+      "variables": [
+        "address",
+        "elapsed"
+      ],
+      "speakerRule": "由本轮急救开始时的值班者发言。"
+    },
+    {
+      "code": "C09",
+      "key": "quit.lapse_during_craving",
+      "label": "急救中实际登记一支 · 主段",
+      "part": "main",
+      "speakers": [
+        "myrrh",
+        "tonka",
+        "fennel"
+      ],
+      "trigger": "急救中实际登记一支 · 主段。急救未到期，用户点「我抽烟了」。这笔登记终结本次急救。",
+      "variables": [
+        "address",
+        "elapsed",
+        "todayCount",
+        "nextEligibleAt"
+      ],
+      "continuations": [
+        "smoke.draw_locked",
+        "smoke.draw_empty",
+        "smoke.draw_failed"
+      ],
+      "speakerRule": "由本轮急救开始时的值班者发言。"
+    },
+    {
+      "code": "M01",
+      "key": "quit.milestone",
+      "label": "通用里程碑语录",
+      "part": "standalone",
+      "speakers": [
+        "myrrh",
+        "tonka",
+        "fennel"
+      ],
+      "trigger": "通用里程碑语录。达到某一档，缺少该角色本档专属素材。",
+      "variables": [
+        "address",
+        "milestone"
+      ],
+      "speakerRule": "使用事件触发时的值班者。"
+    },
+    {
+      "code": "M02",
+      "key": "milestones.day_1",
+      "label": "连续 1 天",
+      "part": "standalone",
+      "speakers": [
+        "myrrh",
+        "tonka",
+        "fennel"
+      ],
+      "trigger": "连续 1 天。完整经过 24 小时，首次原型档位。",
+      "variables": [
+        "address",
+        "milestone"
+      ],
+      "storage": "milestones",
+      "days": 1,
+      "reserved": false,
+      "speakerRule": "使用事件触发时的值班者。"
+    },
+    {
+      "code": "M03",
+      "key": "milestones.day_3",
+      "label": "连续 3 天",
+      "part": "standalone",
+      "speakers": [
+        "myrrh",
+        "tonka",
+        "fennel"
+      ],
+      "trigger": "连续 3 天。完整经过 72 小时，原型档位。",
+      "variables": [
+        "address",
+        "milestone"
+      ],
+      "storage": "milestones",
+      "days": 3,
+      "reserved": false,
+      "speakerRule": "使用事件触发时的值班者。"
+    },
+    {
+      "code": "M04",
+      "key": "milestones.day_7",
+      "label": "连续 7 天",
+      "part": "standalone",
+      "speakers": [
+        "myrrh",
+        "tonka",
+        "fennel"
+      ],
+      "trigger": "连续 7 天。整整一周，原型档位。",
+      "variables": [
+        "address",
+        "milestone"
+      ],
+      "storage": "milestones",
+      "days": 7,
+      "reserved": false,
+      "speakerRule": "使用事件触发时的值班者。"
+    },
+    {
+      "code": "M05",
+      "key": "milestones.day_14",
+      "label": "连续 14 天",
+      "part": "standalone",
+      "speakers": [
+        "myrrh",
+        "tonka",
+        "fennel"
+      ],
+      "trigger": "连续 14 天。两周，原讨论预留的扩展档。",
+      "variables": [
+        "address",
+        "milestone"
+      ],
+      "storage": "milestones",
+      "days": 14,
+      "reserved": true,
+      "speakerRule": "使用事件触发时的值班者。"
+    },
+    {
+      "code": "M06",
+      "key": "milestones.day_30",
+      "label": "连续 30 天",
+      "part": "standalone",
+      "speakers": [
+        "myrrh",
+        "tonka",
+        "fennel"
+      ],
+      "trigger": "连续 30 天。固定 30 天，原讨论预留的扩展档。",
+      "variables": [
+        "address",
+        "milestone"
+      ],
+      "storage": "milestones",
+      "days": 30,
+      "reserved": true,
+      "speakerRule": "使用事件触发时的值班者。"
+    },
+    {
+      "code": "M07",
+      "key": "milestones.day_90",
+      "label": "连续 90 天",
+      "part": "standalone",
+      "speakers": [
+        "myrrh",
+        "tonka",
+        "fennel"
+      ],
+      "trigger": "连续 90 天。固定 90 天，原讨论预留的扩展档。",
+      "variables": [
+        "address",
+        "milestone"
+      ],
+      "storage": "milestones",
+      "days": 90,
+      "reserved": true,
+      "speakerRule": "使用事件触发时的值班者。"
+    }
+  ]
+}

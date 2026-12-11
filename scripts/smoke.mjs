@@ -24,6 +24,7 @@ const screenshot = async (page, name) => {
 }
 const openGame = async page => {
   await page.goto(url)
+  await page.getByRole('button', { name: '别墅', exact: true }).click()
   await page.getByRole('button', { name: '开始追逐' }).click()
   await page.getByRole('button', { name: /卧室惊醒/ }).click()
   await page.getByRole('button', { name: '进入宅邸' }).click()
@@ -33,6 +34,7 @@ try {
   const desktop = await browser.newPage({ viewport: { width: 1440, height: 906 }, acceptDownloads: true })
   attach(desktop)
   await desktop.goto(url)
+  await desktop.getByRole('button', { name: '别墅', exact: true }).click()
   await desktop.locator('.lobby-image img').evaluate(img => img.decode())
   await screenshot(desktop, 'Windows-封面.png')
   await openGame(desktop)
@@ -62,6 +64,7 @@ try {
   await desktop.getByRole('button', { name: '恢复这局' }).click()
   assert.deepEqual(await save(desktop), settled)
   await desktop.reload()
+  await desktop.getByRole('button', { name: '别墅', exact: true }).click()
   await desktop.getByRole('button', { name: /继续上局/ }).click()
   assert.equal(await desktop.locator('.turn-info strong').textContent(), '第 2 轮 / 20')
   await desktop.getByRole('button', { name: '暂停', exact: true }).click()
@@ -84,8 +87,8 @@ try {
   await mobile.locator('.mobile-switch').click()
   await mobile.locator('.quick-choices').getByRole('button', { name: '调查东墙细缝' }).click()
   assert.equal((await save(mobile)).completed_turns, 1)
-  await mobile.getByRole('button', { name: '切换沉浸或简洁' }).click()
-  assert.equal(await mobile.getByRole('button', { name: '切换沉浸或简洁' }).textContent(), '简洁')
+  await mobile.getByRole('button', { name: /切换到对话模式/ }).click()
+  assert.ok(await mobile.getByRole('button', { name: /当前：对话模式/ }).isVisible())
   assert.ok(await mobile.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
   await screenshot(mobile, 'Android-竖屏.png')
 
@@ -93,6 +96,7 @@ try {
   attach(missing)
   await missing.route('**/cg_cover_villa.png', route => route.abort())
   await missing.goto(url)
+  await missing.getByRole('button', { name: '别墅', exact: true }).click()
   await missing.locator('.lobby-image img').waitFor({ state: 'detached' })
   assert.ok(await missing.locator('.lobby-image .art-placeholder').isVisible())
   assert.deepEqual(errors, [])

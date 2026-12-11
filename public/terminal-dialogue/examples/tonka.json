@@ -1,0 +1,28 @@
+{
+  "version": 2,
+  "role": "tonka",
+  "name": "零陵香",
+  "address": "你",
+  "traits": [],
+  "dutyTitle": "深夜值班",
+  "events": {
+    "idle": [
+      {
+        "id": "V01",
+        "action": "零陵香走到终端旁。",
+        "line": "{address}，我来接班。"
+      }
+    ],
+    "duty.selected": [
+      { "id": "V01", "action": "零陵香在值班簿上签到。", "line": "{address}，我来接班。" }
+    ],
+    "craving.tick_75": [
+      {
+        "id": "V01",
+        "action": "零陵香指向进度环。",
+        "line": "还剩 {remaining}，这一轮快完成了。"
+      }
+    ]
+  },
+  "milestones": {}
+}
