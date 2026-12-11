@@ -25,7 +25,11 @@ bash ./gradlew :app:assembleDebug
 
 Gradle Wrapper 需要 JDK 21、Android SDK 35 和 Build Tools 34.0.0。启动 Web 预览后可运行 `node scripts/smoke.mjs`、`node scripts/smoke-audio.mjs` 与 `node scripts/smoke-terminal.mjs`。测试 APK 在 `android/app/build/outputs/apk/debug/`。
 
-Android 权限可以在门禁页打开的系统设置中启用。要在 Mate 50／HarmonyOS 4.2.0 上验证，先为某款外部娱乐应用配置配额，再检查前台持续使用到耗尽、跨午夜余额、抽签命中、覆盖正在进行的别墅对局、息屏与来电、服务清理、重启和撤权恢复。测试时也检查电话等白名单入口仍可达，且系统锁屏只显示系统内容。
+在 Android 门禁页的「手机权限」打开系统设置。使用情况访问选择「白榆深夜终端」，无障碍服务选择「白榆门禁」。回到门禁页可查看两项状态。要在 Mate 50／HarmonyOS 4.2.0 上验证，先为某款外部娱乐应用配置配额，再检查前台持续使用到耗尽、跨午夜余额、抽签命中、覆盖正在进行的别墅对局、息屏与来电、服务清理、重启和撤权恢复。测试时也检查电话等白名单入口仍可达，且系统锁屏只显示系统内容。
+
+「手机权限 → 后台运行」可以打开电池优化和应用设置。电池状态显示 Android 返回的豁免情况。华为机型还可在系统的「应用启动管理」将本应用设为手动管理，允许自动启动、关联启动和后台活动，并在最近任务中锁住卡片以防一键清理。[华为后台运行说明](https://consumer.huawei.com/sg/support/content/en-gb00458250/)
+
+外部 App 拦截由系统连接的「白榆门禁」服务执行，管控规则及到期时间保存在应用里。升级后可选择一个受控应用并开启短时娱乐反锁，退到桌面打开该应用，检查是否仍然拦截。随后可测试最近任务清理。若在系统设置中强行停止应用，需重新打开终端并确认服务状态。[Android 停止状态说明](https://developer.android.com/about/versions/15/behavior-changes-all#package-stopped-state)
 
 ## 安装升级核对
 

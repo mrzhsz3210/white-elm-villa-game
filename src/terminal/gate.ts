@@ -14,6 +14,7 @@ export type GateSnapshot = {
   usageAccess: boolean
   serviceEnabled: boolean
   serviceConnected: boolean
+  batteryOptimizationExempt: boolean | null
   config: GateConfig
   apps: AppUsage[]
   scheduled: Window | null

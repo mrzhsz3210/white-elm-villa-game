@@ -94,7 +94,7 @@ test('跨午夜保持同一配额周期，白名单与独立锁逐项判断', ()
   assert.equal(chooseDraw([video], config, null, [], request, after, false, () => 0).result.status, 'failed')
   const focus = { id: 'focus', role: 'fennel' as const, start: after, end: after + 5 * MINUTE }
   const snapshot: GateSnapshot = {
-    health: 'demo', usageAccess: false, serviceEnabled: false, serviceConnected: false,
+    health: 'demo', usageAccess: false, serviceEnabled: false, serviceConnected: false, batteryOptimizationExempt: null,
     config, apps: [video, phone], scheduled: scheduleWindow(config.schedule, after),
     focus, temporary: null, locks: [draw.lock], event: null,
   }
@@ -124,6 +124,25 @@ test('局部角色包校验、旧字符串转换、差分配对与安全变量�
   assert.throws(() => decodePack({ ...pack, milestones: { day_2: [example()] } }), /day_2/)
   const legacy = decodePack({ ...source(), version: 1, events: { idle: ['{address}，你好。'] } })
   assert.equal(legacy.events.idle[0].line, '{address}，你好。')
+})
+
+test('每轮急救可抽到同一触发点的任意差分，重读后仍沿用本轮差分', () => {
+  const authored = source('fennel')
+  const variants = Array.from({ length: 12 }, (_, index) => ({
+    ...example('V' + String(index + 1).padStart(2, '0')), line: '开场 ' + (index + 1),
+  }))
+  authored.events['craving.start'] = variants
+  const library = { ...defaultLibrary, packs: { fennel: decodePack(authored) } }
+  const drawn = new Set<string>()
+  for (let index = 0; index < 256; index++) {
+    const started = beginRescue(initialQuit, 'rescue-' + index, start, 'fennel')
+    const recovered = readQuit(JSON.stringify(started))
+    const opening = resolveScene(rescueScene(started.rescue!, start), library)
+    const afterReload = resolveScene(rescueScene(recovered.rescue!, start + 1000), library)
+    assert.deepEqual(afterReload, opening)
+    drawn.add(opening.main.id)
+  }
+  assert.deepEqual(drawn, new Set(variants.map(variant => variant.id)))
 })
 
 test('完整包验收覆盖 43 个点、三个角色、长程里程碑和十个差分', () => {

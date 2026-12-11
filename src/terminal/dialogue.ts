@@ -100,6 +100,14 @@ export function decodePack(value: unknown): Pack {
   return pack
 }
 
+export function decodePackFile(value: unknown): Pack[] {
+  const entries = Array.isArray(value) ? value : [value]
+  if (entries.length < 1 || entries.length > roles.length) throw new Error('请选择包含 1 至 3 个角色的 JSON 角色包。')
+  const packs = entries.map(decodePack)
+  if (new Set(packs.map(pack => pack.role)).size !== packs.length) throw new Error('同一份文件中有重复的角色。')
+  return packs
+}
+
 export function checkComplete(packs: Library['packs']): string[] {
   const issues: string[] = []
   const required = Array.from({ length: 10 }, (_, index) => 'V' + String(index + 1).padStart(2, '0'))

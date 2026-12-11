@@ -3,7 +3,7 @@ import App from '../App.tsx'
 import { Icon, type Glyph } from '../ui/Art.tsx'
 import { defaultLibrary, rolePack, roles, scene, type Library, type Role, type Scene } from './dialogue.ts'
 import { active, gateTransition, type GateSnapshot } from './gate.ts'
-import { GatePage, healthLabels } from './GatePage.tsx'
+import { GatePage, PhonePermissions, healthLabels } from './GatePage.tsx'
 import { PackPanel } from './PackPanel.tsx'
 import { gatePlatform, loadLibrary, onAndroid, persistLibrary } from './platform.ts'
 import { advanceQuit, initialQuit, QUIT_STORAGE, readQuit, settleDraw, type QuitState } from './quit.ts'
@@ -170,6 +170,7 @@ export function TerminalApp() {
   useEffect(() => { if (playVilla) setVisitedVilla(true) }, [playVilla])
   const watcher = rolePack(library, library.duty)
   const gateData = gateFault && gate && onAndroid ? { ...gate, health: 'interrupted' as const, serviceConnected: false } : gate
+  const permissions = onAndroid && tab === 'gate' ? <PhonePermissions data={gateFault ? null : gate}/> : undefined
 
   return <div className="terminal-app">
     {!playVilla && <div className="terminal-shell" data-role={library.duty}>
@@ -214,8 +215,8 @@ export function TerminalApp() {
         {fault && <button className="terminal-button compact" onClick={() => setFault('')}>关闭</button>}
       </div>}
       {tab === 'gate' && (gateData
-        ? <GatePage data={gateData} now={now} library={library} notice={gateNotice} busy={gateBusy} run={changeGate} report={setFault}/>
-        : <main className="terminal-card terminal-pane"><h2>分时门禁</h2><p className="terminal-muted">
+        ? <GatePage data={gateData} now={now} library={library} notice={gateNotice} busy={gateBusy} run={changeGate} permissions={permissions}/>
+        : <main className="terminal-pane"><h2>分时门禁</h2>{permissions}<p className="terminal-muted">
           {gateFault ? '门禁状态暂不可用。' : '正在读取门禁状态。'}</p>
           {gateFault && <button className="terminal-button" onClick={() => void refreshGate()}>重新读取</button>}
         </main>)}

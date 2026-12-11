@@ -1,6 +1,6 @@
 import { readdir, readFile, stat } from 'node:fs/promises'
 import { join } from 'node:path'
-import { checkComplete, decodePack, events } from '../src/terminal/dialogue.ts'
+import { checkComplete, decodePackFile, events } from '../src/terminal/dialogue.ts'
 
 const [directory, ...flags] = process.argv.slice(2)
 if (!directory || flags.some(flag => flag !== '--complete')) {
@@ -16,12 +16,17 @@ for (const file of files) {
     const path = join(directory, file)
     if ((await stat(path)).size > 16 * 1024 * 1024) throw new Error('角色包超过 16 MB。')
     const source = JSON.parse((await readFile(path, 'utf8')).replace(/^\uFEFF/, ''))
-    const pack = decodePack(source)
-    if (flags.includes('--complete') && source.version !== 2) throw new Error('完整交稿需要 v2 动作与对白。')
-    if (packs[pack.role]) throw new Error('角色重复：' + pack.role)
-    packs[pack.role] = pack
-    const count = [...Object.values(pack.events), ...Object.values(pack.milestones)].flat().length
-    console.log(file + ' · ' + pack.role + ' · ' + count + ' 套')
+    const imported = decodePackFile(source)
+    if (flags.includes('--complete') && (Array.isArray(source) ? source : [source]).some(pack => pack.version !== 2)) {
+      throw new Error('完整交稿需要 v2 动作与对白。')
+    }
+    const duplicate = imported.find(pack => packs[pack.role])
+    if (duplicate) throw new Error('角色重复：' + duplicate.role)
+    for (const pack of imported) {
+      packs[pack.role] = pack
+      const count = [...Object.values(pack.events), ...Object.values(pack.milestones)].flat().length
+      console.log(file + ' · ' + pack.role + ' · ' + count + ' 套')
+    }
   } catch (error) {
     invalid = true
     console.error(file + ' · ' + error.message)

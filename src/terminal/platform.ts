@@ -9,6 +9,7 @@ import { MINUTE } from './time.ts'
 
 type StartSession = { id: string; minutes: number; role: Role }
 type DrawRequest = { id: string; at: number; role: Role }
+type PhoneSetting = 'usage' | 'service' | 'battery' | 'app'
 type NativeGate = {
   snapshot(): Promise<GateSnapshot>
   configure(options: { config: GateConfig }): Promise<GateSnapshot>
@@ -16,7 +17,7 @@ type NativeGate = {
   startTemporary(options: StartSession): Promise<GateSnapshot>
   stopTemporary(): Promise<GateSnapshot>
   draw(options: DrawRequest): Promise<DrawResult>
-  openSettings(options: { kind: 'usage' | 'service' }): Promise<void>
+  openSettings(options: { kind: PhoneSetting }): Promise<void>
   readLibrary(): Promise<{ library: unknown }>
   writeLibrary(options: { library: Library }): Promise<void>
 }
@@ -48,7 +49,7 @@ function loadPreview(): Preview {
 
 function snapshot(state: Preview, now = Date.now()): GateSnapshot {
   return {
-    health: 'demo', usageAccess: false, serviceEnabled: false, serviceConnected: false,
+    health: 'demo', usageAccess: false, serviceEnabled: false, serviceConnected: false, batteryOptimizationExempt: null,
     config: state.config, apps: exampleApps, focus: state.focus, temporary: state.temporary,
     scheduled: scheduleWindow(state.config.schedule, now), locks: state.locks.filter(lock => lock.end > now), event: null,
   }
@@ -106,7 +107,7 @@ export const gatePlatform = {
     })
     return result
   },
-  openSettings: (kind: 'usage' | 'service') => gate.openSettings({ kind }),
+  openSettings: (kind: PhoneSetting) => gate.openSettings({ kind }),
 }
 
 export async function loadLibrary() {

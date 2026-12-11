@@ -150,6 +150,21 @@
 .terminal-card h3 { font-weight: 680; font-size: 16px; }
 .terminal-card-heading p { margin-top: 4px; font-size: 12px; line-height: 1.5; }
 .terminal-card > .terminal-button, .terminal-card > .terminal-actions { margin-top: 14px; }
+.terminal-permissions .terminal-card-heading { margin-bottom: 12px; }
+.terminal-permission-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  padding: 11px 0;
+  border-top: 1px solid var(--term-line);
+}
+.terminal-permission-row:last-child { padding-bottom: 0; }
+.terminal-permission-row h4 { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 14px; }
+.terminal-permission-row p { margin-top: 4px; font-size: 12px; line-height: 1.5; }
+.terminal-background-settings details { flex-basis: 100%; font-size: 12px; line-height: 1.5; }
+.terminal-background-settings summary { width: fit-content; color: var(--term-accent); cursor: pointer; }
 .terminal-tile, .terminal-app-icon {
   display: grid;
   place-items: center;

@@ -1,6 +1,8 @@
 package com.cele.whiteelm;
 
+import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.net.Uri;
 import android.provider.Settings;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -69,12 +71,23 @@ public class TerminalGatePlugin extends Plugin {
 
     @PluginMethod
     public void openSettings(PluginCall call) {
-        String kind = call.getString("kind");
-        String action = "usage".equals(kind) ? Settings.ACTION_USAGE_ACCESS_SETTINGS : Settings.ACTION_ACCESSIBILITY_SETTINGS;
+        Intent intent;
+        switch (call.getString("kind", "")) {
+            case "usage": intent = new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS); break;
+            case "service": intent = new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS); break;
+            case "battery": intent = new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS); break;
+            case "app":
+                intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.fromParts("package", getContext().getPackageName(), null));
+                break;
+            default: call.reject("未知的手机设置。"); return;
+        }
         getActivity().runOnUiThread(() -> {
             try {
-                getActivity().startActivity(new Intent(action));
+                getActivity().startActivity(intent);
                 call.resolve();
+            } catch (ActivityNotFoundException error) {
+                call.reject("此手机未提供该设置入口。请在系统设置中搜索对应选项。", error);
             } catch (RuntimeException error) { call.reject("无法打开系统权限设置。", error); }
         });
     }

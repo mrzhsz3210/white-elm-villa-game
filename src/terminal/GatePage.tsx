@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
 import { Icon } from '../ui/Art.tsx'
 import { Modal } from '../ui/Modal.tsx'
 import { type Library, type Scene, scene } from './dialogue.ts'
@@ -18,7 +18,72 @@ type Props = {
   now: number
   busy: boolean
   run: (action: () => Promise<GateSnapshot>) => Promise<boolean>
-  report: (message: string) => void
+  permissions?: ReactNode
+}
+
+type Permission = Parameters<typeof gatePlatform.openSettings>[0]
+
+export function PhonePermissions({ data }: { data: GateSnapshot | null }) {
+  const [opening, setOpening] = useState<Permission>()
+  const [fault, setFault] = useState('')
+  const batteryExempt = data?.batteryOptimizationExempt
+  const permissions: { kind: Permission; label: string; detail: string; status: string; ready?: boolean }[] = [
+    {
+      kind: 'usage', label: '使用情况访问权限', detail: '在系统列表中选择「白榆深夜终端」，允许读取应用用量。',
+      status: data?.usageAccess ? '已授权' : '未授权', ready: data?.usageAccess,
+    },
+    {
+      kind: 'service', label: '无障碍服务', detail: '在系统无障碍设置中开启「白榆门禁」，以拦截你选定的应用。',
+      status: data?.serviceConnected && data.serviceEnabled ? '已连接' : data?.serviceEnabled ? '已开启，服务未连接' : '未开启',
+      ready: data?.serviceEnabled && data.serviceConnected,
+    },
+  ]
+
+  async function open(kind: Permission) {
+    setOpening(kind)
+    setFault('')
+    try { await gatePlatform.openSettings(kind) }
+    catch (error) { setFault(error instanceof Error ? error.message : '无法打开系统权限设置。') }
+    finally { setOpening(undefined) }
+  }
+
+  return <section className="terminal-card terminal-permissions" aria-labelledby="terminal-permissions-heading">
+    <div className="terminal-card-heading">
+      <span className="terminal-tile quiet"><Icon name="lock" size={22}/></span>
+      <div><h3 id="terminal-permissions-heading">手机权限</h3><p>两项均已就绪后，可在管控配置中选择要限制的应用。</p></div>
+    </div>
+    {permissions.map(({ kind, label, detail, status, ready }) => <div className="terminal-permission-row" key={kind}>
+      <div>
+        <h4>{label} <span className="terminal-health" data-health={ready ? 'ready' : undefined}>{data ? status : '状态待确认'}</span></h4>
+        <p className="terminal-muted">{detail}</p>
+      </div>
+      <button type="button" className={'terminal-button compact' + (data && !ready ? ' primary' : '')}
+        disabled={!!opening} onClick={() => void open(kind)}>
+        {kind === 'usage' ? '打开使用情况设置' : '打开无障碍设置'}
+      </button>
+    </div>)}
+    <div className="terminal-permission-row terminal-background-settings">
+      <div>
+        <h4>后台运行 <span className="terminal-health" data-health={batteryExempt ? 'ready' : undefined}>
+          {batteryExempt == null ? '电池状态待确认' : batteryExempt ? '已豁免电池优化' : '未豁免电池优化'}
+        </span></h4>
+        <p className="terminal-muted">要离开终端后继续管控，请为「白榆深夜终端」关闭电池优化，并允许后台运行。</p>
+      </div>
+      <div className="terminal-actions">
+        <button type="button" className="terminal-button compact" disabled={!!opening} onClick={() => void open('battery')}>
+          打开电池优化
+        </button>
+        <button type="button" className="terminal-button compact" disabled={!!opening} onClick={() => void open('app')}>
+          打开应用设置
+        </button>
+      </div>
+      <details>
+        <summary>华为手机怎么设置</summary>
+        <p className="terminal-muted">在系统设置搜索「应用启动管理」，找到白榆深夜终端，改为手动管理。打开自动启动、关联启动和允许后台活动。还可以在最近任务里锁住白榆的卡片，防止一键清理时被关闭。</p>
+      </details>
+    </div>
+    {fault && <p className="terminal-error" role="alert">{fault}</p>}
+  </section>
 }
 
 function scheduleInput(value: string) {
@@ -75,7 +140,7 @@ function GateSettings({ data, busy, onClose, onSave }: {
   </Modal>
 }
 
-export function GatePage({ data, library, notice, now, busy, run, report }: Props) {
+export function GatePage({ data, library, notice, now, busy, run, permissions }: Props) {
   const [settings, setSettings] = useState(false)
   const [session, setSession] = useState<'focus' | 'temporary'>()
   const [minutes, setMinutes] = useState('30')
@@ -95,11 +160,6 @@ export function GatePage({ data, library, notice, now, busy, run, report }: Prop
 
   function start(kind: 'focus' | 'temporary') { setMinutes('30'); setSession(kind) }
 
-  async function permission(kind: 'usage' | 'service') {
-    try { await gatePlatform.openSettings(kind) }
-    catch (error) { report(error instanceof Error ? error.message : '无法打开系统设置。') }
-  }
-
   return <main className="terminal-pane">
     <header className="terminal-page-heading">
       <div><h2>分时门禁</h2><p>{data.config.schedule.enabled
@@ -109,16 +169,12 @@ export function GatePage({ data, library, notice, now, busy, run, report }: Prop
         <Icon name="more" size={17}/>管控配置
       </button>
     </header>
+    {permissions}
     {data.health !== 'ready' && <div className="terminal-status" data-health={data.health}>
       <div><strong>{healthLabels[data.health]}</strong><p>{data.health === 'demo' ? '配额、应用清单和外部拦截使用演示数据。'
-        : data.health === 'stats' ? '可以读取用量，启用白榆门禁服务后可拦截。'
+        : data.health === 'stats' ? '已可读取用量，需要连接门禁服务才能拦截。'
         : data.health === 'interrupted' ? '外部拦截服务不可用，已保存的锁仍按原截止时间计时。'
-        : '授权使用情况访问权限，再启用白榆门禁服务。'}</p></div>
-      {data.health !== 'demo' && <div className="terminal-actions">
-        {!data.usageAccess && <button className="terminal-button" onClick={() => void permission('usage')}>使用情况权限</button>}
-        {(!data.serviceEnabled || !data.serviceConnected) &&
-          <button className="terminal-button" onClick={() => void permission('service')}>无障碍服务设置</button>}
-      </div>}
+        : '请在手机权限中完成授权。'}</p></div>
     </div>}
     <div className="terminal-columns">
       <div className="terminal-stack">

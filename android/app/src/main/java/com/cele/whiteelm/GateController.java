@@ -4,6 +4,7 @@ import android.accessibilityservice.AccessibilityServiceInfo;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.os.PowerManager;
 import android.view.accessibility.AccessibilityManager;
 import com.getcapacitor.JSObject;
 import org.json.JSONArray;
@@ -121,6 +122,9 @@ final class GateController {
         boolean haveUsage = usage.permitted();
         boolean enabled = serviceEnabled();
         boolean connected = GateAccessibilityService.connected();
+        PowerManager power = context.getSystemService(PowerManager.class);
+        Object batteryOptimizationExempt = power == null ? JSONObject.NULL :
+            power.isIgnoringBatteryOptimizations(context.getPackageName());
         GateUsage.Ledger ledger = haveUsage ? usage.read(window == null ? localTime(now, 0, 0) : window.optLong("start"), now) : null;
         boolean available = haveUsage && enabled && connected && ledger != null;
         if (available && !prefs.getBoolean("everReady", false)) prefs.edit().putBoolean("everReady", true).apply();
@@ -134,7 +138,8 @@ final class GateController {
         JSONArray locks = new JSONArray();
         for (JSONObject lock : liveLocks(saved, now)) locks.put(lock);
         return new JSObject().put("health", health).put("usageAccess", haveUsage).put("serviceEnabled", enabled)
-            .put("serviceConnected", connected).put("config", config).put("apps", listed)
+            .put("serviceConnected", connected).put("batteryOptimizationExempt", batteryOptimizationExempt)
+            .put("config", config).put("apps", listed)
             .put("focus", nullable(saved.optJSONObject("focus"))).put("temporary", nullable(temporary))
             .put("scheduled", nullable(scheduled)).put("locks", locks)
             .put("event", nullable(now - lastEventAt <= 2 * MINUTE ? lastEvent : null));
