@@ -16,6 +16,7 @@ export type GateSnapshot = {
   serviceConnected: boolean
   batteryOptimizationExempt: boolean | null
   quotaResetAt: number | null
+  quotaResetAvailableAt: number | null
   config: GateConfig
   apps: AppUsage[]
   scheduled: Window | null
@@ -85,20 +86,32 @@ export function gateScene(snapshot: GateSnapshot, app: AppUsage, now: number, du
   if (focus && quota) return scene('gate.focus_blocked', duty, 'focus:' + focus.id + ':' + app.id, {
     app: app.name, scope: '娱乐', remaining: countdown(focus.end - now), endsAt: deadline(focus.end),
   })
+  const temporary = active(snapshot.temporary, now)
+  if (temporary && quota) return scene('gate.manual_start', duty, 'manual:block:' + temporary.id + ':' + app.id)
   const single = snapshot.locks.find(lock => lock.appId === app.id && active(lock, now))
   if (single) return scene('smoke.lock_blocked', duty, 'draw:' + single.id + ':' + app.id, {
     drawApp: app.name, singleLockRemaining: countdown(single.end - now), singleLockUntil: deadline(single.end),
   })
-  const window = snapshot.scheduled ?? active(snapshot.temporary, now)
+  const window = active(snapshot.scheduled, now)
   if (!quota || !window || app.usedMs === null || app.usedMs < quota * MINUTE) return null
   return scene('gate.blocked', duty, 'quota:' + window.start + ':' + app.id, {
     app: app.name, quota: duration(quota * MINUTE), used: duration(app.usedMs),
   })
 }
 
+export function managedApps(snapshot: GateSnapshot) {
+  return snapshot.apps.filter(app => !app.protected && !snapshot.config.protectedApps.includes(app.id) &&
+    snapshot.config.quotas[app.id] > 0)
+}
+
+export function gateConfigLocked(snapshot: GateSnapshot, now: number) {
+  return !!(active(snapshot.focus, now) || active(snapshot.temporary, now) ||
+    snapshot.locks.some(lock => active(lock, now)))
+}
+
 export function gateTransition(before: GateSnapshot, next: GateSnapshot, now: number, then: number, duty: Role): Scene | null {
   if (next.quotaResetAt != null && next.quotaResetAt !== before.quotaResetAt) {
-    const apps = next.apps.filter(app => !app.protected && !next.config.protectedApps.includes(app.id) && next.config.quotas[app.id] > 0)
+    const apps = managedApps(next)
     return scene('gate.quota_reset', duty, 'quota:reset:' + next.quotaResetAt, {
       app: apps.length === 1 ? apps[0].name : '受控应用',
     })

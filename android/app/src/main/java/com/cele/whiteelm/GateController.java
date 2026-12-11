@@ -24,6 +24,7 @@ import java.util.Map;
 final class GateController {
     static final long MINUTE = 60_000L;
     private static final long LOCK_TIME = 15 * MINUTE;
+    private static final long QUOTA_RESET_DELAY = 72 * 60 * MINUTE;
     private static GateController instance;
     private final Context context;
     private final SharedPreferences prefs;
@@ -74,12 +75,19 @@ final class GateController {
     }
 
     synchronized void resetQuotaUsage(long now) {
-        save(editingState().put("quotaResetAt", Math.max(now, state().optLong("quotaResetAt"))));
+        long nextReset = nextQuotaReset(state());
+        if (now < nextReset) throw new IllegalStateException("每 72 小时可归零一次。下次可用 " + deadline(nextReset));
+        save(editingState().put("quotaResetAt", now));
         warnedWindow.clear();
         pendingHint = null;
         if (lastEvent != null && ("gate.warning".equals(lastEvent.optString("key")) ||
             "gate.app_first_release".equals(lastEvent.optString("key")) ||
             "gate.blocked".equals(lastEvent.optString("key")))) lastEvent = null;
+    }
+
+    private static long nextQuotaReset(JSONObject saved) {
+        long lastReset = saved.optLong("quotaResetAt");
+        return lastReset > 0 ? lastReset + QUOTA_RESET_DELAY : 0;
     }
 
     private static long quotaStart(JSONObject saved, long periodStart) {
@@ -96,12 +104,27 @@ final class GateController {
         }
     }
 
-    synchronized void setLibrary(JSONObject value) {
+    private static void validateLibrary(JSONObject value) {
         if (value == null || !validRole(value.optString("duty")) || value.optJSONObject("packs") == null) {
             throw new IllegalArgumentException("值班配置无效。");
         }
+    }
+
+    synchronized void setLibrary(JSONObject value) {
+        validateLibrary(value);
         if (!prefs.edit().putString("library", value.toString()).commit()) throw new IllegalStateException("无法保存角色包。");
         library = value;
+    }
+
+    synchronized void restoreSetup(JSONObject config, JSONObject restoredLibrary, long now) {
+        validateConfig(config, now, true);
+        validateLibrary(restoredLibrary);
+        JSObject next = editingState().put("config", config);
+        if (!prefs.edit().putString("sessions", next.toString()).putString("library", restoredLibrary.toString()).commit()) {
+            throw new IllegalStateException("无法恢复门禁和角色包。");
+        }
+        state = next;
+        library = restoredLibrary;
     }
 
     synchronized String foreground(long now) { return usage.foreground(now); }
@@ -137,14 +160,13 @@ final class GateController {
         JSONObject config = saved.optJSONObject("config");
         JSONObject scheduled = schedule(config.optJSONObject("schedule"), now);
         JSONObject temporary = saved.optJSONObject("temporary");
-        JSONObject window = scheduled == null ? active(temporary, now) : scheduled;
         boolean haveUsage = usage.permitted();
         boolean enabled = serviceEnabled();
         boolean connected = GateAccessibilityService.connected();
         PowerManager power = context.getSystemService(PowerManager.class);
         Object batteryOptimizationExempt = power == null ? JSONObject.NULL :
             power.isIgnoringBatteryOptimizations(context.getPackageName());
-        long usageStart = quotaStart(saved, window == null ? localTime(now, 0, 0) : window.optLong("start"));
+        long usageStart = quotaStart(saved, scheduled == null ? localTime(now, 0, 0) : scheduled.optLong("start"));
         GateUsage.Ledger ledger = haveUsage ? usage.read(usageStart, now) : null;
         boolean available = haveUsage && enabled && connected && ledger != null;
         if (available && !prefs.getBoolean("everReady", false)) prefs.edit().putBoolean("everReady", true).apply();
@@ -157,9 +179,11 @@ final class GateController {
         }
         JSONArray locks = new JSONArray();
         for (JSONObject lock : liveLocks(saved, now)) locks.put(lock);
+        long nextReset = nextQuotaReset(saved);
         return new JSObject().put("health", health).put("usageAccess", haveUsage).put("serviceEnabled", enabled)
             .put("serviceConnected", connected).put("batteryOptimizationExempt", batteryOptimizationExempt)
             .put("quotaResetAt", nullable(saved.opt("quotaResetAt")))
+            .put("quotaResetAvailableAt", nullable(nextReset > 0 ? nextReset : null))
             .put("config", config).put("apps", listed)
             .put("focus", nullable(saved.optJSONObject("focus"))).put("temporary", nullable(temporary))
             .put("scheduled", nullable(scheduled)).put("locks", locks)
@@ -167,9 +191,15 @@ final class GateController {
     }
 
     synchronized void configure(JSONObject config, long now) {
+        validateConfig(config, now, false);
+        save(editingState().put("config", config));
+    }
+
+    private void validateConfig(JSONObject config, long now, boolean restoring) {
         JSObject saved = state();
-        if (active(saved.optJSONObject("focus"), now) != null || !liveLocks(saved, now).isEmpty()) {
-            throw new IllegalStateException("锁定到期后可修改管控清单。");
+        if (active(saved.optJSONObject("focus"), now) != null ||
+            active(saved.optJSONObject("temporary"), now) != null || !liveLocks(saved, now).isEmpty()) {
+            throw new IllegalStateException("临时管控和锁定结束后可修改管控清单。");
         }
         if (config == null) throw new IllegalArgumentException("请选择管控配置。");
         JSONObject schedule = config.optJSONObject("schedule");
@@ -185,16 +215,15 @@ final class GateController {
         for (Iterator<String> ids = quotas.keys(); ids.hasNext();) {
             String id = ids.next();
             GateApps.Entry app = available.get(id);
-            if (!validMinutes(quotas.opt(id), 1, 1440) ||
-                (app == null && !previousQuotas.has(id)) ||
-                (app != null && app.protectedApp && !previousQuotas.has(id))) {
+            boolean validApp = restoring ? id.matches("[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)+") :
+                previousQuotas.has(id) || (app != null && !app.protectedApp);
+            if (!validApp || !validMinutes(quotas.opt(id), 1, 1440)) {
                 throw new IllegalArgumentException("此应用无法加入管控：" + id);
             }
         }
         for (int index = 0; index < whitelist.length(); index++) {
             if (!(whitelist.opt(index) instanceof String)) throw new IllegalArgumentException("白名单格式无效。");
         }
-        save(editingState().put("config", config));
     }
 
     synchronized void start(String kind, String id, int minutes, String role, long now) {
@@ -202,13 +231,25 @@ final class GateController {
         if (minutes < 1 || minutes > 1440) throw new IllegalArgumentException("时长应在 1–1440 分钟内。");
         JSONObject previous = state().optJSONObject(kind);
         if (active(previous, now) != null || (previous != null && id.equals(previous.optString("id")))) return;
-        if ("focus".equals(kind) && !ready()) throw new IllegalStateException("拦截服务尚未就绪。");
+        if (!ready()) throw new IllegalStateException("拦截服务尚未就绪。");
+        if ("temporary".equals(kind)) {
+            JSONObject config = state().optJSONObject("config");
+            boolean hasTarget = false;
+            JSONObject quotas = config.optJSONObject("quotas");
+            for (GateApps.Entry app : apps.list(now).values()) {
+                if (protectedApp(app, config) || quotas.optInt(app.id) <= 0) continue;
+                hasTarget = true;
+                break;
+            }
+            if (!hasTarget) throw new IllegalStateException("请先在设置中添加受控应用。");
+        }
         save(editingState().put(kind, new JSObject().put("id", id).put("role", role)
             .put("start", now).put("end", now + minutes * MINUTE)));
     }
 
     synchronized void stopTemporary() {
         save(editingState().put("temporary", JSONObject.NULL));
+        if (lastEvent != null && lastEvent.optString("id").startsWith("manual:block:")) lastEvent = null;
     }
 
     synchronized JSObject draw(String id, long occurredAt, String role, long now) throws JSONException {
@@ -224,10 +265,9 @@ final class GateController {
         } else {
             JSONObject config = saved.optJSONObject("config");
             JSONObject quotaWindow = schedule(config.optJSONObject("schedule"), now);
-            if (quotaWindow == null) quotaWindow = active(saved.optJSONObject("temporary"), now);
             GateUsage.Ledger ledger = quotaWindow == null ? null : usage.read(quotaStart(saved, quotaWindow.optLong("start")), now);
             List<GateApps.Entry> candidates = new ArrayList<>();
-            if (active(saved.optJSONObject("focus"), now) == null) {
+            if (active(saved.optJSONObject("focus"), now) == null && active(saved.optJSONObject("temporary"), now) == null) {
                 List<JSONObject> locks = liveLocks(saved, now);
                 for (GateApps.Entry app : apps.list(now).values()) {
                     int quota = config.optJSONObject("quotas").optInt(app.id);
@@ -278,6 +318,12 @@ final class GateController {
             return block("gate.focus_blocked", "focus:" + focus.optString("id") + ":" + appId, role, app, "手动反锁", end, now,
                 new JSObject().put("app", app.name).put("scope", "娱乐").put("remaining", clock(end - now)).put("endsAt", deadline(end)));
         }
+        JSONObject temporary = active(saved.optJSONObject("temporary"), now);
+        if (temporary != null) {
+            long end = temporary.optLong("end");
+            return block("gate.manual_start", "manual:block:" + temporary.optString("id") + ":" + appId,
+                role, app, "临时管控", end, now, new JSObject());
+        }
         JSONObject single = singleLock(liveLocks(saved, now), appId);
         if (single != null) {
             long end = single.optLong("end");
@@ -285,7 +331,6 @@ final class GateController {
                 new JSObject().put("drawApp", app.name).put("singleLockRemaining", clock(end - now)).put("singleLockUntil", deadline(end)));
         }
         JSONObject window = schedule(config.optJSONObject("schedule"), now);
-        if (window == null) window = active(saved.optJSONObject("temporary"), now);
         if (window == null) return null;
         long start = quotaStart(saved, window.optLong("start"));
         GateUsage.Ledger ledger = usage.read(start, now);

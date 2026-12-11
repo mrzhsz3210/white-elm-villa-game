@@ -1,6 +1,6 @@
 import { AUDIO_SAMPLES, type AudioSample, type Effect, type Pulse } from './audio-cues.ts'
 
-const AUDIO_SETTINGS_KEY = 'white-elm.sound-effects'
+export const AUDIO_SETTINGS_KEY = 'white-elm.sound-effects'
 const MASTER_VOLUME = .67
 const HEELS = ['heel-1', 'heel-2', 'heel-3'] as const
 type Bus = 'button' | 'pulse' | 'turn'
@@ -9,11 +9,6 @@ type Voice = { source: AudioBufferSourceNode; gain: GainNode; bus: Bus }
 export function readSoundSetting(): boolean {
   try { return localStorage.getItem(AUDIO_SETTINGS_KEY) !== 'off' }
   catch { return true }
-}
-
-export function saveSoundSetting(enabled: boolean) {
-  try { localStorage.setItem(AUDIO_SETTINGS_KEY, enabled ? 'on' : 'off') }
-  catch { /* The mute control still applies to the current window. */ }
 }
 
 export class GameAudio {

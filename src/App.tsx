@@ -14,14 +14,15 @@ import {
   MODE_NAMES, SPAWN_NAMES, adjacentDoorOptions, bagOptions, branchOption, crateOptions, exits, needsBagChoice,
   option, quickActions, roomOptions, timeLabel, type Option,
 } from './game/options.ts'
-import { indexStory, loadStory, matchStory, storyText, type Choice, type Reading, type Story } from './story.ts'
+import { indexStory, loadStory, matchStory, storyText, type Choice, type Story } from './story.ts'
 import { Art, Icon } from './ui/Art.tsx'
 import { Modal } from './ui/Modal.tsx'
 import { Blueprint } from './ui/Blueprint.tsx'
 import { Brand, EndingScreen, LobbyArt, openingMatches, SceneFeed, StoryCards, TitleLogo } from './ui/StoryPane.tsx'
 import { Inventory, Queue } from './ui/Hud.tsx'
 import { Snapshots } from './ui/Snapshots.tsx'
-import { GameAudio, readSoundSetting, saveSoundSetting } from './audio.ts'
+import { GameAudio } from './audio.ts'
+import type { VillaPreferences } from './game/preferences.ts'
 import { effectsFor, heartbeatFor } from './audio-cues.ts'
 
 type Screen = 'home' | 'select' | 'opening' | 'play'
@@ -43,19 +44,17 @@ const choiceList = (choices: Option[], onPick: (value: Option) => void) => <div 
   </button>)}
 </div>
 
-function restoreReading(): Reading {
-  try { return localStorage.getItem('white-elm.reading') === 'concise' ? 'concise' : 'immersive' }
-  catch { return 'immersive' }
-}
-
-export default function App({ active = true, onEnding }: { active?: boolean; onEnding?: (gameId: string, title: string) => void }) {
+export default function App({ active = true, onEnding, preferences, onPreferences }: {
+  active?: boolean; onEnding?: (gameId: string, title: string) => void
+  preferences: VillaPreferences; onPreferences: (value: VillaPreferences) => void
+}) {
   const [initial] = useState(localGame)
   const [state, setState] = useState<GameState | null>(initial.state)
   const [screen, setScreen] = useState<Screen>('home')
   const [mode, setMode] = useState<Mode>('dawn')
-  const [reading, setReading] = useState<Reading>(restoreReading)
-  const [soundOn, setSoundOn] = useState(readSoundSetting)
+  const { reading, sound: soundOn } = preferences
   const [audio] = useState(() => new GameAudio(soundOn))
+  useEffect(() => audio.setEnabled(soundOn), [audio, soundOn])
   const [direct, setDirect] = useState(false)
   const [story, setStory] = useState<Story>()
   const [storyFault, setStoryFault] = useState('')
@@ -211,18 +210,14 @@ export default function App({ active = true, onEnding }: { active?: boolean; onE
   }
 
   function toggleReading() {
-    const next = reading === 'immersive' ? 'concise' : 'immersive'
-    setReading(next)
-    try { localStorage.setItem('white-elm.reading', next) }
-    catch { /* The preference still applies to this window. */ }
+    onPreferences({ ...preferences, reading: reading === 'immersive' ? 'concise' : 'immersive' })
   }
 
   function toggleSound() {
     const next = !soundOn
     audio.setEnabled(next)
     if (next) audio.click()
-    setSoundOn(next)
-    saveSoundSetting(next)
+    onPreferences({ ...preferences, sound: next })
   }
 
   function toggleDirect() {

@@ -146,7 +146,7 @@ export function PackPanel({ library, commit, onClose }: {
       <p className="terminal-muted">{variants?.length
         ? (localVariants ? '本地演出' : '内置演出') + ' · ' + variants.length + ' 套差分'
         : '该场景使用内置演出'}</p>
-      <SceneCard value={performance} library={previewLibrary} variant={variant || undefined}/>
+      <SceneCard value={performance} library={previewLibrary} variant={variant || undefined} illustrated/>
       {!draft.length && library.packs[role] && <div className="terminal-actions">
         <button className="terminal-button" disabled={busy} onClick={() => {
           const packs = { ...library.packs }

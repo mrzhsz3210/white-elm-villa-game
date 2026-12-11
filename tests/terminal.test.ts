@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { checkComplete, decodeLibrary, decodePack, defaultLibrary, events, resolveScene, rolePack, roles, scene, type Pack, type Variables } from '../src/terminal/dialogue.ts'
-import { active, chooseDraw, defaultConfig, gateScene, gateTransition, scheduleWindow, type AppUsage, type GateSnapshot } from '../src/terminal/gate.ts'
+import { active, chooseDraw, defaultConfig, gateConfigLocked, gateScene, gateTransition, scheduleWindow, type AppUsage, type GateSnapshot } from '../src/terminal/gate.ts'
 import {
   advanceQuit, beginRescue, initialQuit, readQuit, registerSmoke, rescueScene, setHistory, settleDraw, stopRescue, todayCount,
 } from '../src/terminal/quit.ts'
@@ -94,7 +94,8 @@ test('跨午夜保持同一配额周期，白名单与独立锁逐项判断', ()
   assert.equal(chooseDraw([video], config, null, [], request, after, false, () => 0).result.status, 'failed')
   const focus = { id: 'focus', role: 'fennel' as const, start: after, end: after + 5 * MINUTE }
   const snapshot: GateSnapshot = {
-    health: 'demo', usageAccess: false, serviceEnabled: false, serviceConnected: false, batteryOptimizationExempt: null, quotaResetAt: null,
+    health: 'demo', usageAccess: false, serviceEnabled: false, serviceConnected: false,
+    batteryOptimizationExempt: null, quotaResetAt: null, quotaResetAvailableAt: null,
     config, apps: [video, phone], scheduled: scheduleWindow(config.schedule, after),
     focus, temporary: null, locks: [draw.lock], event: null,
   }
@@ -103,6 +104,27 @@ test('跨午夜保持同一配额周期，白名单与独立锁逐项判断', ()
   assert.equal(gateScene(snapshot, video, focus.end, 'tonka')?.key, 'smoke.lock_blocked')
   assert.equal(active(draw.lock, draw.lock.end), null)
   assert.equal(gateScene(snapshot, video, draw.lock.end, 'tonka')?.key, 'gate.blocked')
+})
+
+test('临时管控立即锁住名单内应用，独立于排班和剩余配额', () => {
+  const video = { id: 'demo.video', name: '视频', protected: false, usedMs: 0 }
+  const tool = { id: 'demo.tool', name: '工具', protected: false, usedMs: 0 }
+  const phone = { id: 'demo.phone', name: '电话', protected: true, usedMs: null }
+  const unlisted = { id: 'demo.other', name: '其他', protected: false, usedMs: 0 }
+  const temporary = { id: 'manual', start, end: start + MINUTE, role: 'fennel' as const }
+  const snapshot: GateSnapshot = {
+    health: 'ready', usageAccess: true, serviceEnabled: true, serviceConnected: true,
+    batteryOptimizationExempt: null, quotaResetAt: null, quotaResetAvailableAt: null,
+    config: { ...defaultConfig, quotas: { [video.id]: 40, [tool.id]: 40, [phone.id]: 40 }, protectedApps: [tool.id] },
+    apps: [video, tool, phone, unlisted], scheduled: null, focus: null, temporary, locks: [], event: null,
+  }
+  assert.equal(gateScene(snapshot, video, start + 1, 'fennel')?.id, 'manual:block:manual:' + video.id)
+  for (const app of [tool, phone, unlisted]) assert.equal(gateScene(snapshot, app, start + 1, 'fennel'), null)
+  const inSchedule = { ...snapshot, scheduled: { start, end: start + 4 * MINUTE } }
+  assert.equal(gateScene(inSchedule, { ...video, usedMs: null }, start + 1, 'fennel')?.key, 'gate.manual_start')
+  assert.equal(gateConfigLocked(inSchedule, start + 1), true)
+  assert.equal(gateConfigLocked(inSchedule, temporary.end), false)
+  assert.equal(gateScene(inSchedule, video, temporary.end, 'fennel'), null)
 })
 
 test('局部角色包校验、旧字符串转换、差分配对与安全变量替换', () => {
@@ -174,7 +196,7 @@ test('首次安装的三张默认卡均包含新增演出和原来的急救差�
 test('新增门禁演出只在归零、实际修改配额或恢复连接时触发', () => {
   const before: GateSnapshot = {
     health: 'ready', usageAccess: true, serviceEnabled: true, serviceConnected: true,
-    batteryOptimizationExempt: true, quotaResetAt: null, config: defaultConfig,
+    batteryOptimizationExempt: true, quotaResetAt: null, quotaResetAvailableAt: null, config: defaultConfig,
     apps: [{ id: 'video', name: '视频', protected: false, usedMs: 0 }],
     focus: null, temporary: null, scheduled: null, locks: [], event: null,
   }

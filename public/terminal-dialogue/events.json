@@ -124,7 +124,7 @@
         "tonka",
         "fennel"
       ],
-      "trigger": "手动临时管控开启。用户主动启用了按个人配额执行的临时管控。",
+      "trigger": "从终端开启临时管控，或在临时管控期间打开名单中的受控应用。",
       "variables": [
         "address"
       ],
@@ -140,7 +140,7 @@
         "tonka",
         "fennel"
       ],
-      "trigger": "手动临时管控结束。普通临时管控结束。",
+      "trigger": "临时管控到期，或用户主动结束临时管控。",
       "variables": [
         "address"
       ],

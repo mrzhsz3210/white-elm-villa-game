@@ -1,7 +1,7 @@
 import { Capacitor, registerPlugin } from '@capacitor/core'
 import { decodeLibrary, type Library, type Role } from './dialogue.ts'
 import {
-  active, chooseDraw, defaultConfig, scheduleWindow, validateConfig, validateSession,
+  active, chooseDraw, defaultConfig, gateConfigLocked, managedApps, scheduleWindow, validateConfig, validateSession,
   type AppUsage, type GateConfig, type GateSnapshot, type Session, type SingleLock,
 } from './gate.ts'
 import { type DrawResult } from './quit.ts'
@@ -21,6 +21,7 @@ type NativeGate = {
   openSettings(options: { kind: PhoneSetting }): Promise<void>
   readLibrary(): Promise<{ library: unknown }>
   writeLibrary(options: { library: Library }): Promise<void>
+  restoreSetup(options: { config: GateConfig; library: Library }): Promise<void>
 }
 const gate = registerPlugin<NativeGate>('TerminalGate')
 export const onAndroid = Capacitor.getPlatform() === 'android'
@@ -51,7 +52,7 @@ function loadPreview(): Preview {
 function snapshot(state: Preview, now = Date.now()): GateSnapshot {
   return {
     health: 'demo', usageAccess: false, serviceEnabled: false, serviceConnected: false, batteryOptimizationExempt: null,
-    quotaResetAt: null,
+    quotaResetAt: null, quotaResetAvailableAt: null,
     config: state.config, apps: exampleApps, focus: state.focus, temporary: state.temporary,
     scheduled: scheduleWindow(state.config.schedule, now), locks: state.locks.filter(lock => lock.end > now), event: null,
   }
@@ -70,7 +71,7 @@ export const gatePlatform = {
     if (onAndroid) return gate.configure({ config })
     const preview = loadPreview()
     const now = Date.now()
-    if (active(preview.focus, now) || preview.locks.some(lock => active(lock, now))) throw new Error('锁定到期后可修改管控清单。')
+    if (gateConfigLocked(snapshot(preview, now), now)) throw new Error('临时管控和锁定结束后可修改管控清单。')
     return savePreview({ ...preview, config })
   },
   async startFocus(request: StartSession) {
@@ -87,6 +88,7 @@ export const gatePlatform = {
     if (onAndroid) return gate.startTemporary(request)
     const preview = loadPreview()
     const start = Date.now()
+    if (!managedApps(snapshot(preview, start)).length) throw new Error('请先在设置中添加受控应用。')
     return active(preview.temporary, start) || preview.temporary?.id === request.id ? snapshot(preview) : savePreview({
       ...preview, temporary: { id: request.id, role: request.role, start, end: start + request.minutes * MINUTE },
     })
@@ -101,9 +103,10 @@ export const gatePlatform = {
     const stored = preview.draws[request.id]
     if (stored) return stored
     const now = Date.now()
-    const period = scheduleWindow(preview.config.schedule, now) ?? active(preview.temporary, now)
+    const period = scheduleWindow(preview.config.schedule, now)
     const eligible = exampleApps.filter(app => !period || app.usedMs === null || app.usedMs < preview.config.quotas[app.id] * MINUTE)
-    const { result, lock } = chooseDraw(eligible, preview.config, preview.focus, preview.locks, request, now, true, Math.random)
+    const blocker = active(preview.focus, now) ?? active(preview.temporary, now)
+    const { result, lock } = chooseDraw(eligible, preview.config, blocker, preview.locks, request, now, true, Math.random)
     savePreview({
       ...preview, draws: { ...preview.draws, [request.id]: result },
       locks: [...preview.locks.filter(lock => lock.end > now), ...(lock ? [lock] : [])],
@@ -111,6 +114,22 @@ export const gatePlatform = {
     return result
   },
   openSettings: (kind: PhoneSetting) => gate.openSettings({ kind }),
+}
+
+export async function restoreSetup(config: GateConfig, library: Library) {
+  validateConfig(config)
+  if (onAndroid) { await gate.restoreSetup({ config, library }); return }
+  const previous = loadPreview()
+  const now = Date.now()
+  if (gateConfigLocked(snapshot(previous, now), now)) throw new Error('临时管控和锁定结束后可恢复管控配置。')
+  const libraryBefore = localStorage.getItem(LIBRARY_KEY)
+  localStorage.setItem(LIBRARY_KEY, JSON.stringify(library))
+  try { savePreview({ ...previous, config }) }
+  catch (error) {
+    if (libraryBefore === null) localStorage.removeItem(LIBRARY_KEY)
+    else localStorage.setItem(LIBRARY_KEY, libraryBefore)
+    throw error
+  }
 }
 
 export async function loadLibrary() {

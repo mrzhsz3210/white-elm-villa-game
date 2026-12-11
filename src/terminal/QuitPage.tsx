@@ -15,16 +15,13 @@ type Props = {
   now: number
   demo: boolean
   update: (change: (current: QuitState) => QuitState) => boolean
+  openSettings: () => void
 }
 
-export function QuitPage({ state, library, now, demo, update }: Props) {
-  const [panel, setPanel] = useState<'history' | 'settings'>()
+export function QuitPage({ state, library, now, demo, update, openSettings }: Props) {
+  const [historyOpen, setHistoryOpen] = useState(false)
   const [confirm, setConfirm] = useState<string>()
   const [history, setHistoryDate] = useState('')
-  const [rescueMinutes, setRescueMinutes] = useState('')
-  const [baseline, setBaseline] = useState('')
-  const [packageSize, setPackageSize] = useState('')
-  const [packagePrice, setPackagePrice] = useState('')
   const [openMilestone, setOpenMilestone] = useState('')
   const [metInterval, setMetInterval] = useState<number>()
   const previousInterval = useRef({ end: 0, at: now })
@@ -60,18 +57,10 @@ export function QuitPage({ state, library, now, demo, update }: Props) {
     }
   }, [confirm, state.notice?.id])
 
-  function settings() {
-    setRescueMinutes(String(state.settings.rescueMinutes))
-    setBaseline(state.settings.estimate ? String(state.settings.estimate.daily) : '')
-    setPackageSize(String(state.settings.estimate?.packSize ?? 20))
-    setPackagePrice(state.settings.estimate ? String(state.settings.estimate.price) : '')
-    setPanel('settings')
-  }
-
   return <main className="terminal-pane">
     <header className="terminal-page-heading">
       <div><h2>戒烟终端</h2><p>连续时长、吸烟间隔和烟瘾急救</p></div>
-      <button className="terminal-button" onClick={settings}><Icon name="more" size={17}/>戒烟设置</button>
+      <button className="terminal-button" onClick={openSettings}><Icon name="more" size={17}/>戒烟设置</button>
     </header>
     <div className="terminal-columns terminal-quit-columns">
       <div className="terminal-stack terminal-quit-metrics">
@@ -81,7 +70,7 @@ export function QuitPage({ state, library, now, demo, update }: Props) {
             <div><h3>连续未抽烟</h3><p>{state.anchor === null ? '从最近一支开始计时' : '起点 ' + deadline(state.anchor)}</p></div>
           </div>
           <div className="terminal-streak-clock terminal-number">{state.anchor === null ? '—' : streakTime(streak)}</div>
-          {state.anchor === null && <button className="terminal-button" onClick={() => setPanel('history')}>设置上一次吸烟时间</button>}
+          {state.anchor === null && <button className="terminal-button" onClick={() => setHistoryOpen(true)}>设置上一次吸烟时间</button>}
           <div className="terminal-stat-grid">
             <div><span>今日已登记</span><strong>{todayCount(state, now)} <small>支</small></strong></div>
             <div><span>估算少抽</span><strong>{estimate ? estimate.avoided : '—'} <small>支</small></strong></div>
@@ -120,7 +109,7 @@ export function QuitPage({ state, library, now, demo, update }: Props) {
           <div className="terminal-rescue-ring" style={{ background: 'conic-gradient(#e35982 ' + fraction * 360 + 'deg, #ffffff14 0deg)' }}>
             <div><strong className="terminal-number">{countdown(left)}</strong><span>{rescue ? '本轮剩余' : '本轮时长'}</span></div>
           </div>
-          <SceneCard value={rescue ? rescueScene(rescue, now) : readyScene} library={library} dense/>
+          <SceneCard value={rescue ? rescueScene(rescue, now) : readyScene} library={library} dense illustrated={!!rescue}/>
           <div className="terminal-rescue-actions">
             {rescue
               ? <button className="terminal-button" onClick={() => update(current => stopRescue(current, Date.now(), duty))}>结束本次急救</button>
@@ -151,23 +140,33 @@ export function QuitPage({ state, library, now, demo, update }: Props) {
         }}>确认登记</button>
       </div>
     </Modal>}
-    {panel === 'history' && <Modal title="设置上一次吸烟时间" onClose={() => setPanel(undefined)} className="terminal-modal">
+    {historyOpen && <Modal title="设置上一次吸烟时间" onClose={() => setHistoryOpen(false)} className="terminal-modal">
       <form className="terminal-panel-flow" onSubmit={event => {
         event.preventDefault()
-        if (update(current => setHistory(current, new Date(history).getTime(), Date.now(), duty))) setPanel(undefined)
+        if (update(current => setHistory(current, new Date(history).getTime(), Date.now(), duty))) setHistoryOpen(false)
       }}>
         <label>上一次吸烟时间<input type="datetime-local" required value={history}
           onChange={event => setHistoryDate(event.target.value)}/></label>
         <button className="terminal-button primary">开始计时</button>
       </form>
     </Modal>}
-    {panel === 'settings' && <Modal title="戒烟设置" onClose={() => setPanel(undefined)} className="terminal-modal">
+  </main>
+}
+
+export function QuitSettings({ settings, update, onClose }: {
+  settings: QuitState['settings']; update: Props['update']; onClose: () => void
+}) {
+  const [rescueMinutes, setRescueMinutes] = useState(String(settings.rescueMinutes))
+  const [baseline, setBaseline] = useState(settings.estimate ? String(settings.estimate.daily) : '')
+  const [packageSize, setPackageSize] = useState(String(settings.estimate?.packSize ?? 20))
+  const [packagePrice, setPackagePrice] = useState(settings.estimate ? String(settings.estimate.price) : '')
+  return <Modal title="戒烟设置" onClose={onClose} className="terminal-modal">
       <form className="terminal-panel-flow" onSubmit={event => {
         event.preventDefault()
         const estimate = baseline === '' || packagePrice === '' ? null : {
           daily: Number(baseline), packSize: Number(packageSize), price: Number(packagePrice),
         }
-        if (update(current => saveQuitSettings(current, Number(rescueMinutes), estimate))) setPanel(undefined)
+        if (update(current => saveQuitSettings(current, Number(rescueMinutes), estimate))) onClose()
       }}>
         <label>急救时长（分钟）<input type="number" min={1} max={120} required value={rescueMinutes}
           onChange={event => setRescueMinutes(event.target.value)}/></label>
@@ -182,6 +181,5 @@ export function QuitPage({ state, library, now, demo, update }: Props) {
         </div>
         <button className="terminal-button primary">保存设置</button>
       </form>
-    </Modal>}
-  </main>
+    </Modal>
 }

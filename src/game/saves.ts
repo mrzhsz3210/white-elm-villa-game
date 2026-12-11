@@ -5,7 +5,7 @@ import {
 import { ENDS } from './mechanics.ts'
 
 const HEADING = '【白榆存档快照】'
-const LOCAL_KEY = 'white-elm-villa.save.v1'
+export const VILLA_SAVE_KEY = 'white-elm-villa.save.v1'
 const MAX_BYTES = 16 * 1024 * 1024
 type RecordValue = Record<string, unknown>
 const object = (x: unknown): x is RecordValue => !!x && typeof x === 'object' && !Array.isArray(x)
@@ -126,10 +126,12 @@ export function importSnapshot(input: string): GameState {
 }
 
 export function saveLocally(s: GameState) {
-  localStorage.setItem(LOCAL_KEY, JSON.stringify(envelope(s)))
+  localStorage.setItem(VILLA_SAVE_KEY, serializeSnapshot(s))
 }
 
+export const serializeSnapshot = (s: GameState) => JSON.stringify(envelope(s))
+
 export function readLocal() {
-  const save = localStorage.getItem(LOCAL_KEY)
+  const save = localStorage.getItem(VILLA_SAVE_KEY)
   return save ? importSnapshot(save) : null
 }

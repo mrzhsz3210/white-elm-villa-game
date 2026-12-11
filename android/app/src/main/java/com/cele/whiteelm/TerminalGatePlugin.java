@@ -3,6 +3,7 @@ package com.cele.whiteelm;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.net.Uri;
+import android.os.PowerManager;
 import android.provider.Settings;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -78,12 +79,27 @@ public class TerminalGatePlugin extends Plugin {
     }
 
     @PluginMethod
+    public void restoreSetup(PluginCall call) {
+        run(call, now -> {
+            gate().restoreSetup(call.getObject("config"), call.getObject("library"), now);
+            GateAccessibilityService.stateChanged();
+            return new JSObject();
+        });
+    }
+
+    @PluginMethod
     public void openSettings(PluginCall call) {
         Intent intent;
         switch (call.getString("kind", "")) {
             case "usage": intent = new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS); break;
             case "service": intent = new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS); break;
-            case "battery": intent = new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS); break;
+            case "battery":
+                PowerManager power = getContext().getSystemService(PowerManager.class);
+                String packageName = getContext().getPackageName();
+                intent = power != null && !power.isIgnoringBatteryOptimizations(packageName)
+                    ? new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.fromParts("package", packageName, null))
+                    : new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS);
+                break;
             case "app":
                 intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                     Uri.fromParts("package", getContext().getPackageName(), null));
@@ -95,6 +111,16 @@ public class TerminalGatePlugin extends Plugin {
                 getActivity().startActivity(intent);
                 call.resolve();
             } catch (ActivityNotFoundException error) {
+                if (Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS.equals(intent.getAction())) {
+                    try {
+                        getActivity().startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
+                        call.resolve();
+                        return;
+                    } catch (RuntimeException unavailable) {
+                        call.reject("此手机未提供电池设置入口。请在系统设置中搜索。", unavailable);
+                        return;
+                    }
+                }
                 call.reject("此手机未提供该设置入口。请在系统设置中搜索对应选项。", error);
             } catch (RuntimeException error) { call.reject("无法打开系统权限设置。", error); }
         });

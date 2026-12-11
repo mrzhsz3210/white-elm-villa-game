@@ -1,4 +1,4 @@
-import { events, scene, type Beat, type Role, type Scene } from './dialogue.ts'
+import { events, isRole, scene, type Beat, type Role, type Scene } from './dialogue.ts'
 import { countdown, DAY, dayKey, deadline, duration, MINUTE } from './time.ts'
 
 export const MIN_SMOKE_GAP = 30 * MINUTE
@@ -34,14 +34,35 @@ export const initialQuit: QuitState = {
 }
 export const milestones = events.filter(event => event.storage === 'milestones' && !event.reserved)
 
+const object = (value: unknown): value is Record<string, unknown> =>
+  !!value && typeof value === 'object' && !Array.isArray(value)
+const time = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value > 0
+const beat = (value: unknown): value is Beat => object(value) && typeof value.key === 'string' &&
+  object(value.variables) && Object.values(value.variables).every(item =>
+    typeof item === 'string' || typeof item === 'number' && Number.isFinite(item))
+const performance = (value: unknown): value is Scene => object(value) && typeof value.id === 'string' &&
+  isRole(value.role) && (value.ending === undefined || beat(value.ending)) && beat(value)
+
 export function readQuit(raw: string | null): QuitState {
   if (raw === null) return initialQuit
-  const state = JSON.parse(raw) as QuitState | null
-  if (state?.version !== 1 || !Array.isArray(state.records) || !Array.isArray(state.wins) ||
-    !state.milestones || !state.settings || (state.anchor !== null && !Number.isFinite(state.anchor))) {
+  const state: unknown = JSON.parse(raw)
+  if (!object(state) || state.version !== 1 || (state.anchor !== null && !time(state.anchor)) ||
+    !Array.isArray(state.records) || !state.records.every(record => object(record) &&
+      typeof record.id === 'string' && time(record.at) && typeof record.early === 'boolean' && performance(record.scene) &&
+      (record.draw === undefined || object(record.draw) && (
+        ['pending', 'failed', 'empty'].includes(String(record.draw.status)) ||
+        record.draw.status === 'locked' && typeof record.draw.appId === 'string' &&
+          typeof record.draw.appName === 'string' && time(record.draw.endsAt)))) ||
+    !Array.isArray(state.wins) || !state.wins.every(id => typeof id === 'string') ||
+    !object(state.milestones) || !Object.values(state.milestones).every(performance) ||
+    (state.notice !== null && !performance(state.notice)) ||
+    (state.rescue !== null && !(object(state.rescue) && typeof state.rescue.id === 'string' && isRole(state.rescue.role) &&
+      time(state.rescue.start) && time(state.rescue.end) && state.rescue.end > state.rescue.start)) ||
+    !object(state.settings) || (state.settings.estimate !== null && !object(state.settings.estimate))) {
     throw new Error('戒烟记录格式无效。')
   }
-  return state
+  const saved = state as QuitState
+  return saveQuitSettings(saved, saved.settings.rescueMinutes, saved.settings.estimate)
 }
 
 export function advanceQuit(state: QuitState, now: number, duty: Role): QuitState {

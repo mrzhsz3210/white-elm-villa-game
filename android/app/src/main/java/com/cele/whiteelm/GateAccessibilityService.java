@@ -3,6 +3,8 @@ package com.cele.whiteelm;
 import android.accessibilityservice.AccessibilityService;
 import android.app.KeyguardManager;
 import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.graphics.PixelFormat;
 import android.graphics.Typeface;
@@ -17,11 +19,15 @@ import android.view.View;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityEvent;
 import android.widget.Button;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 import org.json.JSONObject;
+import java.io.IOException;
+import java.io.InputStream;
 
 public class GateAccessibilityService extends AccessibilityService {
     private static volatile GateAccessibilityService current;
@@ -144,13 +150,16 @@ public class GateAccessibilityService extends AccessibilityService {
         GateDialogue.Text text = speech(block.scene);
         if (!id.equals(overlayId) || overlay == null) {
             hide();
+            FrameLayout root = new FrameLayout(this);
+            root.setBackgroundColor(Color.rgb(11, 8, 17));
+            boolean illustrated = addIllustration(root, block.scene);
             ScrollView screen = new ScrollView(this);
             screen.setFillViewport(true);
-            screen.setBackgroundColor(Color.rgb(11, 8, 17));
+            root.addView(screen, new FrameLayout.LayoutParams(-1, -1));
             LinearLayout card = new LinearLayout(this);
             card.setOrientation(LinearLayout.VERTICAL);
             card.setPadding(dp(24), dp(36), dp(24), dp(30));
-            card.setGravity(Gravity.CENTER);
+            card.setGravity(illustrated ? Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL : Gravity.CENTER);
             screen.addView(card, new ScrollView.LayoutParams(-1, -2));
             TextView reason = label(block.reason, 14, 0xffff8eaa, false);
             card.addView(reason);
@@ -191,8 +200,8 @@ public class GateAccessibilityService extends AccessibilityService {
                 WindowManager.LayoutParams.FLAG_SECURE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
                 PixelFormat.OPAQUE);
             window.setTitle("白榆门禁");
-            windows.addView(screen, window);
-            overlay = screen;
+            windows.addView(root, window);
+            overlay = root;
             overlayId = id;
         }
         timer.setText(GateController.clock(block.until - now) + "  ·  截至 " + GateController.deadline(block.until));
@@ -201,6 +210,32 @@ public class GateAccessibilityService extends AccessibilityService {
             line.setText("“" + text.line + "”");
             details.setText(text.details);
             details.setVisibility(text.details.isEmpty() ? View.GONE : View.VISIBLE);
+        }
+    }
+
+    private boolean addIllustration(FrameLayout root, JSONObject scene) {
+        String role = scene.optString("role");
+        if (!"myrrh".equals(role) && !"tonka".equals(role) && !"fennel".equals(role)) return false;
+        String key = scene.optString("key");
+        String kind = "gate.blocked".equals(key) ? "quota" : "gate.manual_start".equals(key) ? "temporary" : "focus";
+        String asset = "public/assets/terminal-art/" + role + "-" + kind + ".webp";
+        try (InputStream input = getAssets().open(asset)) {
+            Bitmap bitmap = BitmapFactory.decodeStream(input);
+            if (bitmap == null) return false;
+            ImageView art = new ImageView(this);
+            art.setImageBitmap(bitmap);
+            art.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            art.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            root.addView(art, new FrameLayout.LayoutParams(-1, -1));
+            View shade = new View(this);
+            shade.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[] { 0x0d0b0811, 0x280b0811, 0xcd0b0811, 0xff0b0811 }));
+            shade.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            root.addView(shade, new FrameLayout.LayoutParams(-1, -1));
+            return true;
+        } catch (IOException error) {
+            Log.w("WhiteElmGate", "Block illustration unavailable.");
+            return false;
         }
     }
 
