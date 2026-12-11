@@ -1,8 +1,8 @@
 {
 	"appId": "com.cele.whiteelm",
-	"appName": "白榆温特家别墅",
+	"appName": "白榆深夜终端",
 	"webDir": "dist",
 	"android": {
-		"backgroundColor": "#120811"
+		"backgroundColor": "#0B0811"
 	}
 }

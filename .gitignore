@@ -4,5 +4,6 @@ release/
 test-results/
 playwright-report/
 src/story-validator.mjs
+src/terminal/dialogue-data.mjs
 android/local.properties
 *.keystore

@@ -1,0 +1,130 @@
+{
+  "version": 2,
+  "role": "myrrh",
+  "name": "没药",
+  "address": "你",
+  "traits": [],
+  "dutyTitle": "深夜值班",
+  "events": {
+    "idle": [
+      {
+        "id": "V01",
+        "action": "没药点亮终端。",
+        "line": "{address}，终端已就绪。"
+      }
+    ],
+    "duty.selected": [
+      { "id": "V01", "action": "没药翻开值班簿。", "line": "{address}，这段时间由我值班。" }
+    ],
+    "gate.idle": [
+      {
+        "id": "V01",
+        "action": "没药翻开配额清单。",
+        "line": "可以在这里查看每款应用的余额。"
+      }
+    ],
+    "craving.ready": [
+      { "id": "V01", "action": "没药把计时器放在手边。", "line": "想抽的时候，可以先停一停。" }
+    ],
+    "craving.start": [
+      {
+        "id": "V01",
+        "action": "没药启动倒计时。",
+        "line": "{address}，这轮急救还有 {duration}。"
+      }
+    ],
+    "craving.tick_25": [
+      {
+        "id": "V01",
+        "action": "没药看了一眼进度环。",
+        "line": "已经过了 {elapsed}，按自己的节奏来。"
+      }
+    ],
+    "craving.win": [
+      {
+        "id": "V01",
+        "action": "没药在记录表上做了标记。",
+        "line": "这一轮结束了，累计 {wins} 次。"
+      }
+    ],
+    "quit.lapse_during_craving": [
+      {
+        "id": "V01",
+        "action": "没药把急救和登记分开归档。",
+        "line": "本轮急救已结束。今天已登记 {todayCount} 支。"
+      }
+    ],
+    "smoke.early": [
+      {
+        "id": "V01",
+        "action": "没药核对两笔登记的时间。",
+        "line": "这次间隔 {gap}，一支已记入。"
+      }
+    ],
+    "smoke.early_again": [
+      {
+        "id": "V01",
+        "action": "没药核对相邻两次间隔。",
+        "line": "这次也已记入，间隔为 {gap}。"
+      }
+    ],
+    "smoke.draw_locked": [
+      {
+        "id": "V01",
+        "action": "没药将抽签结果翻到正面。",
+        "line": "{drawApp} 已锁定 {singleLockDuration}，到 {singleLockUntil} 解除。"
+      }
+    ],
+    "smoke.draw_empty": [
+      {
+        "id": "V01",
+        "action": "没药收起空的抽签盒。",
+        "line": "登记已保存，目前没有可抽的应用。"
+      }
+    ],
+    "smoke.draw_failed": [
+      {
+        "id": "V01",
+        "action": "没药合上登记册。",
+        "line": "登记已保存，暂时无法执行单款锁。"
+      }
+    ],
+    "gate.blocked": [
+      {
+        "id": "V01",
+        "action": "没药查看应用配额。",
+        "line": "{app} 本时段的 {quota} 配额已用完。"
+      }
+    ],
+    "gate.focus_blocked": [
+      {
+        "id": "V01",
+        "action": "没药查看反锁截止时间。",
+        "line": "{app} 暂停使用，还剩 {remaining}。"
+      }
+    ],
+    "gate.focus_blocked_villa": [
+      {
+        "id": "V01",
+        "action": "没药查看反锁截止时间。",
+        "line": "别墅暂时关闭，还剩 {remaining}。"
+      }
+    ],
+    "smoke.lock_blocked": [
+      {
+        "id": "V01",
+        "action": "没药翻到原抽签记录。",
+        "line": "{drawApp} 还剩 {singleLockRemaining}。"
+      }
+    ]
+  },
+  "milestones": {
+    "day_1": [
+      {
+        "id": "V01",
+        "action": "没药放下一枚书签。",
+        "line": "已达成连续未抽烟 {milestone}。"
+      }
+    ]
+  }
+}

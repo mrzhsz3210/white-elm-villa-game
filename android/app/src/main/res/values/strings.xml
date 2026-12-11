@@ -1,7 +1,9 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">白榆温特家别墅</string>
-    <string name="title_activity_main">白榆温特家别墅</string>
+    <string name="app_name">白榆深夜终端</string>
+    <string name="title_activity_main">白榆深夜终端</string>
+    <string name="gate_service_name">白榆门禁</string>
+    <string name="gate_service_description">侦测前台应用，在你选定的娱乐应用超额或处于锁定期间显示白榆门禁。不读取窗口内容。</string>
     <string name="package_name">com.cele.whiteelm</string>
     <string name="custom_url_scheme">com.cele.whiteelm</string>
 </resources>

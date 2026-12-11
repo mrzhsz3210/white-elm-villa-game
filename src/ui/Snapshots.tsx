@@ -1,14 +1,9 @@
 import { useRef, useState } from 'react'
-import { Capacitor, registerPlugin } from '@capacitor/core'
+import { Capacitor } from '@capacitor/core'
 import { exportSnapshot, importSnapshot } from '../game/saves.ts'
 import { type GameState } from '../game/model.ts'
+import { downloadText, NativeFiles } from '../local-files.ts'
 import { Icon } from './Art.tsx'
-
-type PickResult = { ok: boolean; text?: string }
-const NativeFiles = registerPlugin<{
-  save(options: { name: string; text: string }): Promise<PickResult>
-  open(): Promise<PickResult>
-}>('SnapshotFiles')
 
 export function Snapshots({ game, onImport }: { game: GameState | null; onImport: (state: GameState) => void }) {
   const input = useRef<HTMLInputElement>(null)
@@ -29,12 +24,7 @@ export function Snapshots({ game, onImport }: { game: GameState | null; onImport
         const result = await NativeFiles.save({ name, text })
         if (result.ok) setFeedback('存档文件已保存。')
       } else {
-        const url = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }))
-        const anchor = document.createElement('a')
-        anchor.href = url
-        anchor.download = name
-        anchor.click()
-        window.setTimeout(() => URL.revokeObjectURL(url), 1500)
+        downloadText(name, text, 'text/plain')
         setFeedback('已提交文件下载。')
       }
     } catch (err) { setFeedback(`导出失败 · ${err instanceof Error ? err.message : String(err)}`) }
