@@ -1,9 +1,8 @@
 import { memo, useCallback, useEffect, useRef, useState } from 'react'
 import App from '../App.tsx'
 import { readVillaPreferences, type VillaPreferences } from '../game/preferences.ts'
-import { VILLA_SAVE_KEY } from '../game/saves.ts'
 import { Icon, type Glyph } from '../ui/Art.tsx'
-import { createBackup, displayEntries, restoreBackup, type Backup } from './backup.ts'
+import { createBackup, displayEntries, eraseLocalRecord, restoreBackup, type Backup } from './backup.ts'
 import { defaultLibrary, rolePack, roles, scene, type Library, type Role, type Scene } from './dialogue.ts'
 import { active, gateTransition, type GateSnapshot } from './gate.ts'
 import { GatePage, GateSettings, healthLabels } from './GatePage.tsx'
@@ -31,7 +30,7 @@ function loadQuit() {
   catch (error) { return { state: initialQuit, error: message(error) } }
 }
 
-export function TerminalApp() {
+export function TerminalApp({ recoveryFault = '' }: { recoveryFault?: string }) {
   const [tab, setTab] = useState<Tab>('gate')
   const [visitedVilla, setVisitedVilla] = useState(false)
   const [villaRevision, setVillaRevision] = useState(0)
@@ -49,7 +48,7 @@ export function TerminalApp() {
   const [gateBusy, setGateBusy] = useState(false)
   const [gateFault, setGateFault] = useState('')
   const [gateNotice, setGateNotice] = useState<Scene | null>(null)
-  const [fault, setFault] = useState('')
+  const [fault, setFault] = useState(recoveryFault)
   const [packPanel, setPackPanel] = useState(false)
   const [settingsDialog, setSettingsDialog] = useState<'gate' | 'quit'>()
   const [restoring, setRestoring] = useState(false)
@@ -237,15 +236,22 @@ export function TerminalApp() {
   async function clearRecords(kind: 'usage' | 'quit' | 'villa') {
     if (dataChanging.current) return false
     if (kind === 'usage') return changeGate(gatePlatform.resetQuotaUsage)
-    if (kind === 'quit') {
-      const value = { ...initialQuit, settings: quitRef.current.settings }
-      localStorage.setItem(QUIT_STORAGE, JSON.stringify(value))
-      replaceQuit(value)
-    } else {
-      localStorage.removeItem(VILLA_SAVE_KEY)
-      reloadVilla()
+    dataChanging.current = true
+    setRestoring(true)
+    try {
+      if (kind === 'quit') {
+        const value = { ...initialQuit, settings: quitRef.current.settings }
+        await eraseLocalRecord({ quit: value })
+        replaceQuit(value)
+      } else {
+        await eraseLocalRecord({ villa: null })
+        reloadVilla()
+      }
+      return true
+    } finally {
+      setRestoring(false)
+      dataChanging.current = false
     }
-    return true
   }
 
   function openTab(next: Tab) {

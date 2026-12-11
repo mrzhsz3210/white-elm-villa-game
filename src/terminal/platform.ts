@@ -10,6 +10,7 @@ import { MINUTE } from './time.ts'
 type StartSession = { id: string; minutes: number; role: Role }
 type DrawRequest = { id: string; at: number; role: Role }
 type PhoneSetting = 'usage' | 'service' | 'battery' | 'app'
+export type LocalRestore = { id: string; quit: string | null; villa: string | null; reading: string | null; sound: string | null }
 type NativeGate = {
   snapshot(): Promise<GateSnapshot>
   configure(options: { config: GateConfig }): Promise<GateSnapshot>
@@ -21,7 +22,9 @@ type NativeGate = {
   openSettings(options: { kind: PhoneSetting }): Promise<void>
   readLibrary(): Promise<{ library: unknown }>
   writeLibrary(options: { library: Library }): Promise<void>
-  restoreSetup(options: { config: GateConfig; library: Library }): Promise<void>
+  restoreSetup(options: { config: GateConfig; library: Library; local: LocalRestore }): Promise<void>
+  readLocalRestore(): Promise<{ local: LocalRestore | null }>
+  saveLocalRestore(options: { local: LocalRestore }): Promise<void>
 }
 const gate = registerPlugin<NativeGate>('TerminalGate')
 export const onAndroid = Capacitor.getPlatform() === 'android'
@@ -116,9 +119,9 @@ export const gatePlatform = {
   openSettings: (kind: PhoneSetting) => gate.openSettings({ kind }),
 }
 
-export async function restoreSetup(config: GateConfig, library: Library) {
+export async function restoreSetup(config: GateConfig, library: Library, local: LocalRestore) {
   validateConfig(config)
-  if (onAndroid) { await gate.restoreSetup({ config, library }); return }
+  if (onAndroid) { await gate.restoreSetup({ config, library, local }); return }
   const previous = loadPreview()
   const now = Date.now()
   if (gateConfigLocked(snapshot(previous, now), now)) throw new Error('临时管控和锁定结束后可恢复管控配置。')
@@ -130,6 +133,14 @@ export async function restoreSetup(config: GateConfig, library: Library) {
     else localStorage.setItem(LIBRARY_KEY, libraryBefore)
     throw error
   }
+}
+
+export async function readLocalRestore() {
+  return onAndroid ? (await gate.readLocalRestore()).local : null
+}
+
+export async function persistLocalRestore(local: LocalRestore) {
+  if (onAndroid) await gate.saveLocalRestore({ local })
 }
 
 export async function loadLibrary() {

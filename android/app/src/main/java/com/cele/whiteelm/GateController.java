@@ -116,15 +116,39 @@ final class GateController {
         library = value;
     }
 
-    synchronized void restoreSetup(JSONObject config, JSONObject restoredLibrary, long now) {
+    synchronized void restoreSetup(JSONObject config, JSONObject restoredLibrary, JSONObject local, long now) {
         validateConfig(config, now, true);
         validateLibrary(restoredLibrary);
+        validateLocalData(local);
         JSObject next = editingState().put("config", config);
-        if (!prefs.edit().putString("sessions", next.toString()).putString("library", restoredLibrary.toString()).commit()) {
+        if (!prefs.edit().putString("sessions", next.toString()).putString("library", restoredLibrary.toString())
+            .putString("localRestore", local.toString()).commit()) {
             throw new IllegalStateException("无法恢复门禁和角色包。");
         }
         state = next;
         library = restoredLibrary;
+    }
+
+    synchronized JSONObject localRestore() throws JSONException {
+        String saved = prefs.getString("localRestore", null);
+        return saved == null ? null : new JSONObject(saved);
+    }
+
+    synchronized void saveLocalRestore(JSONObject local) {
+        validateLocalData(local);
+        if (!prefs.edit().putString("localRestore", local.toString()).commit()) {
+            throw new IllegalStateException("无法保存本机记录。");
+        }
+    }
+
+    private static void validateLocalData(JSONObject local) {
+        if (local == null || !local.optString("id").matches("[a-f0-9]{32}")) {
+            throw new IllegalArgumentException("本机记录格式无效。");
+        }
+        for (String field : new String[] { "quit", "villa", "reading", "sound" }) {
+            Object value = local.opt(field);
+            if (!(value instanceof String) && value != JSONObject.NULL) throw new IllegalArgumentException("本机记录格式无效。");
+        }
     }
 
     synchronized String foreground(long now) { return usage.foreground(now); }

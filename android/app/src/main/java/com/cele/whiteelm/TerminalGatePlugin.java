@@ -10,6 +10,7 @@ import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import org.json.JSONObject;
 
 @CapacitorPlugin(name = "TerminalGate")
 public class TerminalGatePlugin extends Plugin {
@@ -81,8 +82,24 @@ public class TerminalGatePlugin extends Plugin {
     @PluginMethod
     public void restoreSetup(PluginCall call) {
         run(call, now -> {
-            gate().restoreSetup(call.getObject("config"), call.getObject("library"), now);
+            gate().restoreSetup(call.getObject("config"), call.getObject("library"), call.getObject("local"), now);
             GateAccessibilityService.stateChanged();
+            return new JSObject();
+        });
+    }
+
+    @PluginMethod
+    public void readLocalRestore(PluginCall call) {
+        run(call, now -> {
+            JSONObject local = gate().localRestore();
+            return new JSObject().put("local", local == null ? JSONObject.NULL : local);
+        });
+    }
+
+    @PluginMethod
+    public void saveLocalRestore(PluginCall call) {
+        run(call, now -> {
+            gate().saveLocalRestore(call.getObject("local"));
             return new JSObject();
         });
     }
