@@ -28,6 +28,10 @@ APK 默认收录没药、零陵香和茴香的演出，安装后即可使用。�
 
 ## 构建
 
+涉及 Android、前端或剧情资源的改动推送到 `main` 或提交拉取请求时，会触发[安卓测试](https://github.com/mrzhsz3210/white-elm-villa-system/actions/workflows/android.yml)。在该页也可以用 **Run workflow** 手动重跑。流程执行 Node 测试、前端打包和原生单元测试，在 Android 10 和 Android 15 上检查离线权限与内置资源，并在 Android 15 上实际启动终端、验证 WebView 首页。两台模拟器均为全新环境，未授予无障碍权限。
+
+每次运行的 Artifacts 保留测试报告 7 天。此流程不使用个人签名，不发布安装包。覆盖安装、系统授权和机型相关行为仍需在目标设备上验证。
+
 开发依赖使用 Node.js 24 与 npm。Android 构建使用 JDK 21、Android SDK 35 与仓库内 Gradle Wrapper。
 
 ```powershell
